@@ -1,0 +1,892 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#183b43">
+<title>TaxiPocket</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--ink:#183b43;--muted:#63777b;--bg:#f3f6f5;--card:#fff;--line:#e1e9e7;--green:#147d58;--red:#b44b45;--gold:#a56b16}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#18292c;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:var(--ink);color:white;padding:22px max(18px,calc((100vw - 980px)/2));padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:42px;height:42px;border-radius:13px;background:#2b5860;display:grid;place-items:center;font-size:23px}
+h1{font-size:22px;margin:0}
+header p{margin:4px 0 0;color:#c5d8d9;font-size:13px}
+main{max-width:980px;margin:0 auto;padding:16px 16px 92px}
+nav{display:flex;gap:7px;overflow:auto;padding:2px 0 14px;scrollbar-width:none}
+nav button{border:1px solid var(--line);background:white;border-radius:20px;padding:9px 14px;white-space:nowrap;color:#375157;font-weight:600;cursor:pointer}
+nav button.active{background:var(--ink);color:white;border-color:var(--ink)}
+.page{display:none}.page.active{display:block}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin-bottom:12px}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px;margin-bottom:12px;box-shadow:0 2px 8px #183b4308}
+.card.alert-warn{background:#fffaf0;border-color:#ecd7aa}
+.card.alert-bad{background:#fff6f5;border-color:#eec6c3}
+.kpi{margin-bottom:0}
+.kpi small,.muted{color:var(--muted)}.kpi small{font-size:12px}.kpi strong{display:block;font-size:22px;margin-top:7px;letter-spacing:-.5px}
+h2{font-size:18px;margin:8px 0 12px}h3{font-size:15px;margin:0 0 10px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.positive{color:var(--green)}.negative{color:var(--red)}.gold{color:var(--gold)}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{display:block;font-size:12px;font-weight:650;color:#52676b}
+input,select{width:100%;margin-top:6px;border:1px solid #d4dfdc;border-radius:10px;padding:11px;background:#fff;color:#172b2e;font:inherit;min-width:0}
+button.primary,.action{border:0;border-radius:11px;background:var(--ink);color:white;padding:12px 15px;font-weight:650;cursor:pointer}
+button.secondary{border:1px solid var(--line);background:white;color:var(--ink);border-radius:10px;padding:9px 12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+button.danger{border:1px solid #f0d0ce;background:#fff5f5;color:var(--red);border-radius:10px;padding:9px 12px;font-weight:600;cursor:pointer}
+.form-actions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.chip{border:1px solid #d4dfdc;background:#f7faf9;color:#23444b;border-radius:20px;padding:7px 12px;font-size:12px;font-weight:600;cursor:pointer}
+.chip:active{background:#e3eeeb}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.filters input,.filters select{margin-top:0;padding:9px 11px;font-size:14px}
+.list{display:flex;flex-direction:column}.item{padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
+.item small{display:block;color:var(--muted);margin-top:4px}
+.tag{font-size:11px;padding:4px 8px;border-radius:20px;background:#edf4f1;color:#356253;font-weight:600}
+.tag.warn{background:#fdf0d5;color:#8c5808}
+.tag.bad{background:#fbe3e1;color:#9f322c}
+.tag.ok{background:#e6f4ee;color:#147d58}
+.empty{color:var(--muted);padding:18px 0;text-align:center}
+.note{font-size:12px;color:var(--muted);line-height:1.5}
+.bar{height:8px;border-radius:20px;background:#e8efed;overflow:hidden;margin-top:6px}
+.bar span{display:block;height:100%;background:#55a987;border-radius:20px}
+.bar.cost span{background:#c9736d}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:10px 6px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
+.modal-backdrop{position:fixed;inset:0;background:rgba(16,32,36,.52);display:none;align-items:center;justify-content:center;padding:16px;z-index:100}
+.modal-backdrop.open{display:flex}
+.modal{background:#fff;border-radius:18px;width:100%;max-width:480px;padding:18px;max-height:90vh;overflow:auto;box-shadow:0 12px 32px rgba(0,0,0,.2)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#183b43;color:#fff;padding:10px 16px;border-radius:24px;font-size:13px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .2s;z-index:120}
+.toast.show{opacity:1}
+@media(max-width:680px){
+ .grid,.grid-3{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .kpi strong{font-size:20px}
+ main{padding-left:12px;padding-right:12px}
+ form,.filters{grid-template-columns:1fr}
+}
+@media(min-width:681px){main{padding-top:22px}}
+@media print{nav,button,.filters,.chips,form,footer{display:none!important}body{background:#fff}.card{box-shadow:none;border:1px solid #ccc}.page{display:block!important}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand">
+  <div class="logo">🚕</div>
+  <div>
+   <h1>TaxiPocket</h1>
+   <p>Your taxi business. Your money. Your control.</p>
+  </div>
+ </div>
+</header>
+
+<main>
+<nav aria-label="Main navigation">
+ <button class="active" data-page="dashboard">Overview</button>
+ <button data-page="income">Add income</button>
+ <button data-page="expenses">Add expense</button>
+ <button data-page="shifts">Shifts &amp; miles</button>
+ <button data-page="reminders" id="navReminders">Reminders</button>
+ <button data-page="reports">Reports</button>
+ <button data-page="settings">Settings &amp; backup</button>
+</nav>
+
+<section id="dashboard" class="page active">
+ <div id="backupAlert" class="card alert-warn" style="display:none">
+  <div class="row">
+   <div>
+    <strong style="display:block">Backup recommended</strong>
+    <span class="note" id="backupAlertText">Save a backup file to your MacBook folder so clearing browser history can never lose your records.</span>
+   </div>
+   <button class="primary" onclick="backup()">Download backup</button>
+  </div>
+ </div>
+
+ <div id="reminderAlerts" class="card" style="display:none">
+  <div class="row" style="margin-bottom:8px">
+   <h3 style="margin:0">Upcoming / expired documents</h3>
+   <button class="secondary" onclick="goPage('reminders')">Manage reminders</button>
+  </div>
+  <div id="reminderAlertsList" class="list"></div>
+ </div>
+
+ <div class="row" style="margin-bottom:12px">
+  <div>
+   <h2 style="margin:0">Your money at a glance</h2>
+   <div class="muted" id="weekLabel" style="margin-top:3px"></div>
+  </div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap">
+   <button class="secondary" onclick="changeWeek(-1)">← Week</button>
+   <button class="secondary" onclick="resetWeek()">Today</button>
+   <button class="secondary" onclick="changeWeek(1)">Week →</button>
+  </div>
+ </div>
+
+ <div class="grid">
+  <div class="card kpi"><small>Income</small><strong id="dIncome">£0.00</strong></div>
+  <div class="card kpi"><small>Expenses</small><strong id="dExpenses">£0.00</strong></div>
+  <div class="card kpi"><small>Profit before tax</small><strong id="dProfit">£0.00</strong></div>
+  <div class="card kpi"><small>Tax reserve estimate</small><strong id="dTax">£0.00</strong></div>
+ </div>
+
+ <div class="card">
+  <div class="row"><h3>Estimated money left</h3><span class="tag" id="weekBadge">This week</span></div>
+  <strong id="dTakeHome" style="font-size:30px">£0.00</strong>
+  <div id="goalProgressWrap" style="margin-top:10px;display:none">
+   <div class="row" style="font-size:12px"><span class="muted" id="goalLabel"></span><strong id="goalPct">0%</strong></div>
+   <div class="bar"><span id="goalBar" style="width:0%"></span></div>
+  </div>
+  <p class="note">Income less recorded expenses and your chosen tax-reserve percentage. This is a planning estimate, not an HMRC tax calculation.</p>
+ </div>
+
+ <div class="grid-3">
+  <div class="card kpi"><small>Week business miles</small><strong id="dMiles">0 mi</strong></div>
+  <div class="card kpi"><small>Week hours / £ per hr</small><strong id="dHours">0h · £0.00/h</strong></div>
+  <div class="card kpi"><small>Income per mile</small><strong id="dPerMile">£0.00/mi</strong></div>
+ </div>
+
+ <div class="card"><h3>Payment breakdown (selected week)</h3><div id="paymentBreakdown" class="list"></div></div>
+ <div class="card"><h3>Top expenses (selected week)</h3><div id="weekExpenseBreakdown" class="list"></div></div>
+ <div class="card"><h3>Recent activity</h3><div id="recent" class="list"></div></div>
+</section>
+
+<section id="income" class="page">
+ <h2>Weekly bookkeeping · Income</h2>
+ <p class="note">Record fares, private hire, app payouts and tips. Entries automatically sort with the newest date at the top.</p>
+ <div class="card">
+  <form id="incomeForm">
+   <label>Date<input name="date" type="date" required></label>
+   <label>Amount (£)<input name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required></label>
+   <label>Payment method<select name="method"><option>Cash</option><option>Card</option><option>Bank transfer</option><option>Uber / Bolt / app payout</option><option>Other</option></select></label>
+   <label>Income type<select name="type"><option>Taxi fares</option><option>Private hire</option><option>Tips</option><option>Other business income</option></select></label>
+   <label style="grid-column:1/-1">Note (optional)<input name="note" maxlength="100" placeholder="e.g. Friday evening shift"></label>
+   <div class="form-actions"><button class="primary">Save income</button></div>
+  </form>
+ </div>
+ <div class="card">
+  <div class="row" style="margin-bottom:10px"><h3 style="margin:0">Income entries</h3><span class="tag" id="incomeSummary">0 entries</span></div>
+  <div class="filters">
+   <input id="incomeSearch" type="search" placeholder="Search note, type or amount...">
+   <select id="incomeFilterMethod">
+    <option value="">All payment methods</option>
+    <option>Cash</option><option>Card</option><option>Bank transfer</option><option>Uber / Bolt / app payout</option><option>Other</option>
+   </select>
+  </div>
+  <div id="incomeList" class="list"></div>
+ </div>
+</section>
+
+<section id="expenses" class="page">
+ <h2>Weekly bookkeeping · Expenses</h2>
+ <p class="note">Tap a quick preset to fill common taxi costs, or enter any expense manually below.</p>
+ <div class="chips">
+  <button type="button" class="chip" onclick="presetExpense('Fuel / charging','Fuel / charging','Card')">⛽ Fuel</button>
+  <button type="button" class="chip" onclick="presetExpense('Insurance','Taxi insurance','Bank')">🛡️ Insurance</button>
+  <button type="button" class="chip" onclick="presetExpense('Licensing / council','Council plate / badge','Bank')">🪪 Council licence</button>
+  <button type="button" class="chip" onclick="presetExpense('Car cleaning','Car wash / valet','Cash')">🧼 Car wash</button>
+  <button type="button" class="chip" onclick="presetExpense('Phone / data','Mobile plan','Bank')">📱 Phone</button>
+  <button type="button" class="chip" onclick="presetExpense('Parking / tolls','Parking / toll','Card')">🅿️ Parking / toll</button>
+ </div>
+ <div class="card">
+  <form id="expenseForm">
+   <label>Date<input name="date" type="date" required></label>
+   <label>Amount (£)<input name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required></label>
+   <label>Category<select name="category" id="expenseCategory">
+    <option>Fuel / charging</option><option>Insurance</option><option>Vehicle tax</option><option>MOT / inspection</option><option>Servicing / repairs</option><option>Tyres</option><option>Licensing / council</option><option>DBS / medical / training</option><option>Vehicle finance interest</option><option>Parking / tolls</option><option>Car cleaning</option><option>Phone / data</option><option>Accountancy / bank fees</option><option>Platform commission</option><option>Other</option>
+   </select></label>
+   <label>Paid from<select name="paidFrom"><option>Bank</option><option>Cash</option><option>Card</option></select></label>
+   <label style="grid-column:1/-1">Description / supplier<input name="note" maxlength="100" placeholder="e.g. Diesel at petrol station"></label>
+   <div class="form-actions"><button class="primary">Save expense</button></div>
+  </form>
+ </div>
+ <div class="card">
+  <div class="row" style="margin-bottom:10px"><h3 style="margin:0">Expense entries</h3><span class="tag" id="expenseSummary">0 entries</span></div>
+  <div class="filters">
+   <input id="expenseSearch" type="search" placeholder="Search supplier, note or amount...">
+   <select id="expenseFilterCat"><option value="">All categories</option></select>
+  </div>
+  <div id="expenseList" class="list"></div>
+ </div>
+</section>
+
+<section id="shifts" class="page">
+ <h2>Shifts &amp; business mileage</h2>
+ <p class="note">Log your shift hours and business miles. Enter start and end odometer readings to calculate miles automatically, or type total miles directly.</p>
+ <div class="card">
+  <form id="shiftForm">
+   <label>Date<input name="date" type="date" required></label>
+   <label>Hours worked<input name="hours" type="number" min="0" max="24" step="0.25" placeholder="e.g. 8.5"></label>
+   <label>Start odometer (optional)<input name="odoStart" type="number" min="0" step="1" placeholder="e.g. 84210"></label>
+   <label>End odometer (optional)<input name="odoEnd" type="number" min="0" step="1" placeholder="e.g. 84355"></label>
+   <label>Business miles<input name="miles" type="number" min="0" step="0.1" placeholder="e.g. 145" required></label>
+   <label>Note (optional)<input name="note" maxlength="100" placeholder="e.g. Airport runs + town"></label>
+   <div class="form-actions"><button class="primary">Save shift</button></div>
+  </form>
+ </div>
+ <div class="card">
+  <div class="row" style="margin-bottom:10px"><h3 style="margin:0">Shift &amp; mileage log</h3><span class="tag" id="shiftSummary">0 shifts</span></div>
+  <div id="shiftList" class="list"></div>
+ </div>
+</section>
+
+<section id="reminders" class="page">
+ <h2>Vehicle &amp; licence expiry reminders</h2>
+ <p class="note">Track MOT, Taxi Insurance, Council Badge, Vehicle Plate, Road Tax, DBS and servicing dates. You will get an alert on Overview before anything expires.</p>
+ <div class="chips">
+  <button type="button" class="chip" onclick="presetReminder('MOT / Council Inspection',30)">🔧 MOT / Inspection</button>
+  <button type="button" class="chip" onclick="presetReminder('Taxi Insurance',30)">🛡️ Taxi Insurance</button>
+  <button type="button" class="chip" onclick="presetReminder('Council Driver Badge',45)">🪪 Driver Badge</button>
+  <button type="button" class="chip" onclick="presetReminder('Council Vehicle Plate',45)">🚕 Vehicle Plate</button>
+  <button type="button" class="chip" onclick="presetReminder('Vehicle Road Tax',30)">📄 Road Tax</button>
+  <button type="button" class="chip" onclick="presetReminder('DBS / Medical Check',60)">🩺 DBS / Medical</button>
+ </div>
+ <div class="card">
+  <form id="reminderForm">
+   <label>Document / item<input name="title" maxlength="60" placeholder="e.g. Taxi Insurance" required></label>
+   <label>Expiry / due date<input name="expiryDate" type="date" required></label>
+   <label>Warn me before<select name="warnDays">
+    <option value="7">7 days before</option>
+    <option value="14">14 days before</option>
+    <option value="30" selected>30 days before</option>
+    <option value="45">45 days before</option>
+    <option value="60">60 days before</option>
+   </select></label>
+   <label>Note / ref (optional)<input name="note" maxlength="100" placeholder="e.g. Policy #12345 or Council ref"></label>
+   <div class="form-actions"><button class="primary">Save reminder</button></div>
+  </form>
+ </div>
+ <div class="card">
+  <div class="row" style="margin-bottom:10px"><h3 style="margin:0">Your reminders</h3><span class="tag" id="reminderSummary">0 reminders</span></div>
+  <div id="reminderList" class="list"></div>
+ </div>
+</section>
+
+<section id="reports" class="page">
+ <div class="row" style="margin-bottom:12px">
+  <h2 style="margin:0">Reports</h2>
+  <select id="taxYearSelect" style="width:auto;margin:0;padding:8px 12px;font-weight:600"></select>
+ </div>
+
+ <div class="card">
+  <div class="row"><h3>Tax-year summary</h3><span id="taxYearLabel" class="tag"></span></div>
+  <div id="annualSummary"></div>
+  <p class="note">This report totals records from 6 April to 5 April. Keep receipts and check allowable expenses with HMRC or an accountant.</p>
+ </div>
+
+ <div class="card">
+  <h3>Vehicle costs vs HMRC simplified mileage</h3>
+  <div id="mileageCompare"></div>
+  <p class="note">HMRC simplified mileage rates are 45p/mile for the first 10,000 business miles in a tax year and 25p/mile after. You normally choose either simplified mileage OR actual vehicle running costs (not both) for a vehicle—check with an accountant.</p>
+ </div>
+
+ <div class="card"><h3>Expenses by category (tax year)</h3><div id="reportExpenseCats" class="list"></div></div>
+ <div class="card"><h3>Income by payment method (tax year)</h3><div id="reportIncomeMethods" class="list"></div></div>
+ <div class="card"><h3>Monthly totals</h3><div id="monthly"></div></div>
+ <div class="card"><h3>All-time totals</h3><div id="allTime"></div></div>
+</section>
+
+<section id="settings" class="page">
+ <h2>Settings &amp; backup</h2>
+ <div class="card">
+  <h3>Tax &amp; weekly target settings</h3>
+  <form onsubmit="event.preventDefault();saveSettings()">
+   <label>Tax reserve percentage (%)<input id="taxRate" type="number" min="0" max="100" step="1"></label>
+   <label>Weekly take-home goal (£, 0 = off)<input id="weeklyGoal" type="number" min="0" step="10" placeholder="0"></label>
+   <div class="form-actions"><button class="primary">Save settings</button></div>
+  </form>
+  <p class="note" style="margin-top:10px">Tax reserve is only a cash-planning estimate. Your actual Income Tax and National Insurance depend on total taxable income, allowances, and personal circumstances.</p>
+ </div>
+
+ <div class="card">
+  <h3>Backup your data</h3>
+  <p class="note"><strong>Important for MacBook users:</strong> Clearing Safari history or browser site data can erase local records. Download a backup regularly and save it inside a folder on your MacBook (or USB drive).</p>
+  <div id="lastBackupNote" class="note" style="font-weight:600;color:#183b43;margin-bottom:10px"></div>
+  <div class="form-actions">
+   <button class="primary" onclick="backup()">Download backup</button>
+   <label class="secondary" style="cursor:pointer;margin:0">Restore backup<input type="file" accept="application/json,.json" id="restoreFile" style="display:none"></label>
+   <button class="secondary" onclick="exportCSV()">Export CSV</button>
+   <button class="secondary" onclick="window.print()">Print report</button>
+  </div>
+ </div>
+
+ <div class="card">
+  <h3>Privacy &amp; device storage</h3>
+  <p class="note">TaxiPocket stores records privately inside this browser on your MacBook. Nothing is uploaded anywhere.</p>
+  <div id="storageStats" class="note" style="font-weight:600;color:#183b43;margin-bottom:10px"></div>
+  <button class="danger" onclick="clearAllData()">Delete all records on this device</button>
+ </div>
+</section>
+
+<footer>TaxiPocket · Personal Taxi Bookkeeping · Records stay on your device</footer>
+</main>
+
+<div id="editModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+ <div class="modal">
+  <div class="row" style="margin-bottom:12px">
+   <h3 id="editTitle" style="margin:0">Edit entry</h3>
+   <button type="button" class="secondary" onclick="closeModal()">Close</button>
+  </div>
+  <form id="editForm" style="grid-template-columns:1fr"></form>
+ </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const KEY='taxipocket-v1-data', SET='taxipocket-v1-settings';
+const EXPENSE_CATS=['Fuel / charging','Insurance','Vehicle tax','MOT / inspection','Servicing / repairs','Tyres','Licensing / council','DBS / medical / training','Vehicle finance interest','Parking / tolls','Car cleaning','Phone / data','Accountancy / bank fees','Platform commission','Other'];
+const INCOME_TYPES=['Taxi fares','Private hire','Tips','Other business income'];
+const PAY_METHODS=['Cash','Card','Bank transfer','Uber / Bolt / app payout','Other'];
+const PAID_FROM=['Bank','Cash','Card'];
+
+function loadData(){
+ try{
+  const raw=JSON.parse(localStorage.getItem(KEY)||'{}');
+  return {
+   income:Array.isArray(raw.income)?raw.income:[],
+   expenses:Array.isArray(raw.expenses)?raw.expenses:[],
+   shifts:Array.isArray(raw.shifts)?raw.shifts:[],
+   reminders:Array.isArray(raw.reminders)?raw.reminders:[]
+  };
+ }catch(_){return {income:[],expenses:[],shifts:[],reminders:[]}}
+}
+function loadSettings(){
+ try{
+  const raw=JSON.parse(localStorage.getItem(SET)||'{}');
+  return {
+   taxRate:Number.isFinite(Number(raw.taxRate))?Number(raw.taxRate):20,
+   weeklyGoal:Number.isFinite(Number(raw.weeklyGoal))?Number(raw.weeklyGoal):0,
+   lastBackupAt:raw.lastBackupAt||null
+  };
+ }catch(_){return {taxRate:20,weeklyGoal:0,lastBackupAt:null}}
+}
+
+let data=loadData();
+let settings=loadSettings();
+let weekOffset=0;
+let editing=null;
+
+const uid=()=> (window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2,9));
+const money=n=>new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(Number(n)||0);
+const iso=d=>{const x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,10)};
+const today=iso(new Date());
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sum=(arr,field='amount')=>arr.reduce((s,x)=>s+(Number(x[field])||0),0);
+const inRange=(x,a,b)=>x>=a&&x<=b;
+const daysBetween=(a,b)=>Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/86400000);
+
+function toast(msg){
+ const t=document.getElementById('toast');
+ t.textContent=msg;
+ t.classList.add('show');
+ clearTimeout(toast._tm);
+ toast._tm=setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+function goPage(pageId){
+ document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===pageId));
+ document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===pageId));
+ render();
+}
+
+document.querySelectorAll('input[type=date]').forEach(x=>x.value=today);
+document.getElementById('taxRate').value=settings.taxRate;
+document.getElementById('weeklyGoal').value=settings.weeklyGoal||'';
+document.getElementById('expenseFilterCat').innerHTML='<option value="">All categories</option>'+EXPENSE_CATS.map(c=>`<option>${esc(c)}</option>`).join('');
+
+function sortData(){
+ data.income.sort((a,b)=>b.date.localeCompare(a.date));
+ data.expenses.sort((a,b)=>b.date.localeCompare(a.date));
+ data.shifts.sort((a,b)=>b.date.localeCompare(a.date));
+ data.reminders.sort((a,b)=>a.expiryDate.localeCompare(b.expiryDate));
+}
+
+function save(){
+ sortData();
+ localStorage.setItem(KEY,JSON.stringify(data));
+ populateTaxYearSelect();
+ render();
+}
+
+function weekRange(offset=0){
+ const d=new Date();
+ d.setHours(0,0,0,0);
+ const day=(d.getDay()+6)%7;
+ d.setDate(d.getDate()-day+offset*7);
+ const start=iso(d);
+ d.setDate(d.getDate()+6);
+ return [start,iso(d)];
+}
+
+function totals(a,b){
+ const inc=data.income.filter(x=>inRange(x.date,a,b));
+ const exp=data.expenses.filter(x=>inRange(x.date,a,b));
+ const sh=data.shifts.filter(x=>inRange(x.date,a,b));
+ const income=sum(inc), expenses=sum(exp), profit=income-expenses;
+ const tax=Math.max(0,profit)*Number(settings.taxRate)/100;
+ const miles=sum(sh,'miles'), hours=sum(sh,'hours');
+ return {inc,exp,sh,income,expenses,profit,tax,left:profit-tax,miles,hours};
+}
+
+function changeWeek(n){weekOffset+=n;render()}
+function resetWeek(){weekOffset=0;render()}
+
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>goPage(b.dataset.page)));
+
+document.getElementById('incomeForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const f=new FormData(e.target);
+ data.income.unshift({id:uid(),date:f.get('date'),amount:Number(f.get('amount')),method:f.get('method'),type:f.get('type'),note:String(f.get('note')||'').trim()});
+ e.target.reset();
+ e.target.date.value=today;
+ save();
+ toast('Income saved');
+});
+
+document.getElementById('expenseForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const f=new FormData(e.target);
+ data.expenses.unshift({id:uid(),date:f.get('date'),amount:Number(f.get('amount')),category:f.get('category'),paidFrom:f.get('paidFrom'),note:String(f.get('note')||'').trim()});
+ e.target.reset();
+ e.target.date.value=today;
+ save();
+ toast('Expense saved');
+});
+
+const shiftForm=document.getElementById('shiftForm');
+function syncOdo(){
+ const s=Number(shiftForm.odoStart.value), e=Number(shiftForm.odoEnd.value);
+ if(shiftForm.odoStart.value!==''&&shiftForm.odoEnd.value!==''&&e>=s){
+  shiftForm.miles.value=(e-s).toFixed(1).replace(/\.0$/,'');
+ }
+}
+shiftForm.odoStart.addEventListener('input',syncOdo);
+shiftForm.odoEnd.addEventListener('input',syncOdo);
+
+shiftForm.addEventListener('submit',e=>{
+ e.preventDefault();
+ const f=new FormData(e.target);
+ data.shifts.unshift({
+  id:uid(),
+  date:f.get('date'),
+  hours:Number(f.get('hours'))||0,
+  miles:Number(f.get('miles'))||0,
+  odoStart:f.get('odoStart')?Number(f.get('odoStart')):null,
+  odoEnd:f.get('odoEnd')?Number(f.get('odoEnd')):null,
+  note:String(f.get('note')||'').trim()
+ });
+ e.target.reset();
+ e.target.date.value=today;
+ save();
+ toast('Shift & miles saved');
+});
+
+document.getElementById('reminderForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const f=new FormData(e.target);
+ data.reminders.push({
+  id:uid(),
+  title:String(f.get('title')||'').trim(),
+  expiryDate:f.get('expiryDate'),
+  warnDays:Number(f.get('warnDays'))||30,
+  note:String(f.get('note')||'').trim()
+ });
+ e.target.reset();
+ e.target.expiryDate.value=today;
+ e.target.warnDays.value='30';
+ save();
+ toast('Reminder saved');
+});
+
+function presetExpense(category,note,paidFrom){
+ const f=document.getElementById('expenseForm');
+ f.category.value=category;
+ f.note.value=note;
+ f.paidFrom.value=paidFrom;
+ f.amount.focus();
+}
+
+function presetReminder(title,warnDays){
+ const f=document.getElementById('reminderForm');
+ f.title.value=title;
+ f.warnDays.value=String(warnDays);
+ f.expiryDate.focus();
+}
+
+function reminderStatus(r){
+ const left=daysBetween(today,r.expiryDate);
+ const warn=Number(r.warnDays)||30;
+ if(left<0)return {level:'bad',label:`Expired ${Math.abs(left)} day${Math.abs(left)===1?'':'s'} ago`,left};
+ if(left===0)return {level:'bad',label:'Expires today!',left};
+ if(left<=warn)return {level:'warn',label:`${left} day${left===1?'':'s'} left`,left};
+ return {level:'ok',label:`${left} days left`,left};
+}
+
+function opts(arr,selected){
+ return arr.map(v=>`<option${v===selected?' selected':''}>${esc(v)}</option>`).join('');
+}
+
+function editEntry(kind,id){
+ const x=data[kind].find(v=>v.id===id);
+ if(!x)return;
+ editing={kind,id};
+ const form=document.getElementById('editForm');
+ document.getElementById('editTitle').textContent=kind==='income'?'Edit income':kind==='expenses'?'Edit expense':kind==='shifts'?'Edit shift':'Edit reminder';
+
+ if(kind==='income'){
+  form.innerHTML=`
+   <label>Date<input name="date" type="date" value="${esc(x.date)}" required></label>
+   <label>Amount (£)<input name="amount" type="number" min="0.01" step="0.01" value="${esc(x.amount)}" required></label>
+   <label>Payment method<select name="method">${opts(PAY_METHODS,x.method)}</select></label>
+   <label>Income type<select name="type">${opts(INCOME_TYPES,x.type)}</select></label>
+   <label>Note<input name="note" maxlength="100" value="${esc(x.note||'')}"></label>
+   <div class="form-actions"><button class="primary">Save changes</button><button type="button" class="secondary" onclick="closeModal()">Cancel</button></div>`;
+ }else if(kind==='expenses'){
+  form.innerHTML=`
+   <label>Date<input name="date" type="date" value="${esc(x.date)}" required></label>
+   <label>Amount (£)<input name="amount" type="number" min="0.01" step="0.01" value="${esc(x.amount)}" required></label>
+   <label>Category<select name="category">${opts(EXPENSE_CATS,x.category)}</select></label>
+   <label>Paid from<select name="paidFrom">${opts(PAID_FROM,x.paidFrom)}</select></label>
+   <label>Description / supplier<input name="note" maxlength="100" value="${esc(x.note||'')}"></label>
+   <div class="form-actions"><button class="primary">Save changes</button><button type="button" class="secondary" onclick="closeModal()">Cancel</button></div>`;
+ }else if(kind==='shifts'){
+  form.innerHTML=`
+   <label>Date<input name="date" type="date" value="${esc(x.date)}" required></label>
+   <label>Hours worked<input name="hours" type="number" min="0" max="24" step="0.25" value="${esc(x.hours||0)}"></label>
+   <label>Business miles<input name="miles" type="number" min="0" step="0.1" value="${esc(x.miles||0)}" required></label>
+   <label>Note<input name="note" maxlength="100" value="${esc(x.note||'')}"></label>
+   <div class="form-actions"><button class="primary">Save changes</button><button type="button" class="secondary" onclick="closeModal()">Cancel</button></div>`;
+ }else{
+  form.innerHTML=`
+   <label>Document / item<input name="title" maxlength="60" value="${esc(x.title)}" required></label>
+   <label>Expiry / due date<input name="expiryDate" type="date" value="${esc(x.expiryDate)}" required></label>
+   <label>Warn me before<select name="warnDays">${[7,14,30,45,60].map(n=>`<option value="${n}"${Number(x.warnDays)===n?' selected':''}>${n} days before</option>`).join('')}</select></label>
+   <label>Note / ref<input name="note" maxlength="100" value="${esc(x.note||'')}"></label>
+   <div class="form-actions"><button class="primary">Save changes</button><button type="button" class="secondary" onclick="closeModal()">Cancel</button></div>`;
+ }
+ document.getElementById('editModal').classList.add('open');
+}
+
+function closeModal(){
+ document.getElementById('editModal').classList.remove('open');
+ editing=null;
+}
+document.getElementById('editModal').addEventListener('click',e=>{if(e.target.id==='editModal')closeModal()});
+
+document.getElementById('editForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ if(!editing)return;
+ const x=data[editing.kind].find(v=>v.id===editing.id);
+ if(!x)return;
+ const f=new FormData(e.target);
+ if(editing.kind==='income'){
+  Object.assign(x,{date:f.get('date'),amount:Number(f.get('amount')),method:f.get('method'),type:f.get('type'),note:String(f.get('note')||'').trim()});
+ }else if(editing.kind==='expenses'){
+  Object.assign(x,{date:f.get('date'),amount:Number(f.get('amount')),category:f.get('category'),paidFrom:f.get('paidFrom'),note:String(f.get('note')||'').trim()});
+ }else if(editing.kind==='shifts'){
+  Object.assign(x,{date:f.get('date'),hours:Number(f.get('hours'))||0,miles:Number(f.get('miles'))||0,note:String(f.get('note')||'').trim()});
+ }else{
+  Object.assign(x,{title:String(f.get('title')||'').trim(),expiryDate:f.get('expiryDate'),warnDays:Number(f.get('warnDays'))||30,note:String(f.get('note')||'').trim()});
+ }
+ closeModal();
+ save();
+ toast('Entry updated');
+});
+
+function removeEntry(kind,id){
+ if(confirm('Delete this entry?')){
+  data[kind]=data[kind].filter(x=>x.id!==id);
+  save();
+  toast('Entry deleted');
+ }
+}
+
+function entryHTML(x,kind){
+ if(kind==='shifts'){
+  const odo=(x.odoStart!=null&&x.odoEnd!=null)?` · Odo ${x.odoStart}→${x.odoEnd}`:'';
+  return `<div class="item row">
+   <div><strong>${Number(x.miles).toFixed(1).replace(/\.0$/,'')} miles${x.hours?' · '+x.hours+' hrs':''}</strong><small>${esc(x.date)}${odo}${x.note?' · '+esc(x.note):''}</small></div>
+   <div><button class="secondary" style="padding:5px 9px" onclick="editEntry('shifts','${esc(x.id)}')">Edit</button> <button class="secondary" style="padding:5px 9px" onclick="removeEntry('shifts','${esc(x.id)}')">Delete</button></div>
+  </div>`;
+ }
+ if(kind==='reminders'){
+  const st=reminderStatus(x);
+  return `<div class="item row">
+   <div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+     <strong>${esc(x.title)}</strong>
+     <span class="tag ${st.level}">${esc(st.label)}</span>
+    </div>
+    <small>Expires: ${esc(x.expiryDate)} · Warn ${x.warnDays} days before${x.note?' · '+esc(x.note):''}</small>
+   </div>
+   <div><button class="secondary" style="padding:5px 9px" onclick="editEntry('reminders','${esc(x.id)}')">Edit</button> <button class="secondary" style="padding:5px 9px" onclick="removeEntry('reminders','${esc(x.id)}')">Delete</button></div>
+  </div>`;
+ }
+ const title=kind==='income'?(x.type+' · '+x.method):(x.category+' · '+x.paidFrom);
+ return `<div class="item row">
+  <div><strong>${esc(title)}</strong><small>${esc(x.date)}${x.note?' · '+esc(x.note):''}</small></div>
+  <div style="text-align:right">
+   <strong class="${kind==='income'?'positive':'negative'}">${kind==='income'?'+':'−'}${money(x.amount)}</strong><br>
+   <button class="secondary" style="padding:5px 9px;margin-top:5px" onclick="editEntry('${kind}','${esc(x.id)}')">Edit</button>
+   <button class="secondary" style="padding:5px 9px;margin-top:5px" onclick="removeEntry('${kind}','${esc(x.id)}')">Delete</button>
+  </div>
+ </div>`;
+}
+
+function breakdownHTML(items,total,isCost=false){
+ if(!items.length||total<=0)return '<div class="empty">No records for this period yet.</div>';
+ return items.map(([label,val])=>{
+  const pct=Math.min(100,Math.round((val/total)*100));
+  return `<div class="item"><div class="row"><span>${esc(label)} <small style="display:inline;margin-left:4px">(${pct}%)</small></span><strong>${money(val)}</strong></div><div class="bar${isCost?' cost':''}"><span style="width:${pct}%"></span></div></div>`;
+ }).join('');
+}
+
+['incomeSearch','incomeFilterMethod','expenseSearch','expenseFilterCat'].forEach(id=>{
+ document.getElementById(id).addEventListener('input',renderLists);
+});
+
+function renderLists(){
+ const iq=document.getElementById('incomeSearch').value.trim().toLowerCase();
+ const im=document.getElementById('incomeFilterMethod').value;
+ const incFiltered=data.income.filter(x=>(!im||x.method===im)&&(!iq||`${x.type} ${x.method} ${x.note} ${x.amount} ${x.date}`.toLowerCase().includes(iq)));
+ document.getElementById('incomeSummary').textContent=`${incFiltered.length} · ${money(sum(incFiltered))}`;
+ document.getElementById('incomeList').innerHTML=incFiltered.length?incFiltered.map(x=>entryHTML(x,'income')).join(''):'<div class="empty">No matching income entries.</div>';
+
+ const eq=document.getElementById('expenseSearch').value.trim().toLowerCase();
+ const ec=document.getElementById('expenseFilterCat').value;
+ const expFiltered=data.expenses.filter(x=>(!ec||x.category===ec)&&(!eq||`${x.category} ${x.paidFrom} ${x.note} ${x.amount} ${x.date}`.toLowerCase().includes(eq)));
+ document.getElementById('expenseSummary').textContent=`${expFiltered.length} · ${money(sum(expFiltered))}`;
+ document.getElementById('expenseList').innerHTML=expFiltered.length?expFiltered.map(x=>entryHTML(x,'expenses')).join(''):'<div class="empty">No matching expense entries.</div>';
+
+ document.getElementById('shiftSummary').textContent=`${data.shifts.length} shifts · ${sum(data.shifts,'miles').toFixed(0)} mi`;
+ document.getElementById('shiftList').innerHTML=data.shifts.length?data.shifts.map(x=>entryHTML(x,'shifts')).join(''):'<div class="empty">No shifts or mileage logged yet.</div>';
+
+ document.getElementById('reminderSummary').textContent=`${data.reminders.length} reminder${data.reminders.length===1?'':'s'}`;
+ document.getElementById('reminderList').innerHTML=data.reminders.length?data.reminders.map(x=>entryHTML(x,'reminders')).join(''):'<div class="empty">No expiry reminders yet. Add MOT, insurance or council licence above.</div>';
+}
+
+function renderAlerts(){
+ const urgent=data.reminders.map(r=>({r,st:reminderStatus(r)})).filter(x=>x.st.level!=='ok');
+ document.getElementById('navReminders').textContent=urgent.length?`Reminders (${urgent.length})`:'Reminders';
+
+ const box=document.getElementById('reminderAlerts');
+ if(urgent.length){
+  const hasBad=urgent.some(x=>x.st.level==='bad');
+  box.className='card '+(hasBad?'alert-bad':'alert-warn');
+  box.style.display='block';
+  document.getElementById('reminderAlertsList').innerHTML=urgent.map(({r,st})=>`
+   <div class="item row">
+    <div><strong>${esc(r.title)}</strong><small>Due: ${esc(r.expiryDate)}${r.note?' · '+esc(r.note):''}</small></div>
+    <span class="tag ${st.level}">${esc(st.label)}</span>
+   </div>`).join('');
+ }else{
+  box.style.display='none';
+ }
+
+ const totalCount=data.income.length+data.expenses.length+data.shifts.length+data.reminders.length;
+ const bAlert=document.getElementById('backupAlert');
+ let daysSinceBackup=null;
+ if(settings.lastBackupAt){
+  daysSinceBackup=Math.floor((Date.now()-Date.parse(settings.lastBackupAt))/86400000);
+ }
+ if(totalCount>=3&&(daysSinceBackup===null||daysSinceBackup>=7)){
+  bAlert.style.display='block';
+  document.getElementById('backupAlertText').textContent=daysSinceBackup===null
+   ?'You have not downloaded a backup yet. Save a backup file on your MacBook so clearing browser history can never lose your records.'
+   :`Last backup was ${daysSinceBackup} days ago. Download a fresh backup to your MacBook folder.`;
+ }else{
+  bAlert.style.display='none';
+ }
+ document.getElementById('lastBackupNote').textContent=settings.lastBackupAt
+  ?`Last backup downloaded: ${settings.lastBackupAt.slice(0,10)}`
+  :'No backup downloaded on this device yet.';
+}
+
+function render(){
+ sortData();
+ renderAlerts();
+ const [a,b]=weekRange(weekOffset), t=totals(a,b);
+ document.getElementById('weekLabel').textContent=`${a} to ${b}`;
+ document.getElementById('weekBadge').textContent=weekOffset===0?'This week':weekOffset<0?`${Math.abs(weekOffset)} wk ago`:`In ${weekOffset} wk`;
+ document.getElementById('dIncome').textContent=money(t.income);
+ document.getElementById('dExpenses').textContent=money(t.expenses);
+ document.getElementById('dProfit').textContent=money(t.profit);
+ document.getElementById('dTax').textContent=money(t.tax);
+ document.getElementById('dTakeHome').textContent=money(t.left);
+
+ const goal=Number(settings.weeklyGoal)||0;
+ const goalWrap=document.getElementById('goalProgressWrap');
+ if(goal>0){
+  goalWrap.style.display='block';
+  const pct=Math.max(0,Math.round((t.left/goal)*100));
+  document.getElementById('goalLabel').textContent=`Weekly goal: ${money(goal)}`;
+  document.getElementById('goalPct').textContent=`${pct}%`;
+  document.getElementById('goalBar').style.width=`${Math.min(100,pct)}%`;
+ }else{
+  goalWrap.style.display='none';
+ }
+
+ const perHour=t.hours>0?t.income/t.hours:0;
+ const perMile=t.miles>0?t.income/t.miles:0;
+ document.getElementById('dMiles').textContent=`${t.miles.toFixed(1).replace(/\.0$/,'')} mi`;
+ document.getElementById('dHours').textContent=`${t.hours.toFixed(1).replace(/\.0$/,'')}h · ${money(perHour)}/h`;
+ document.getElementById('dPerMile').textContent=`${money(perMile)}/mi`;
+
+ const payItems=PAY_METHODS.map(m=>[m,sum(t.inc.filter(x=>x.method===m))]).filter(([,v])=>v>0);
+ document.getElementById('paymentBreakdown').innerHTML=breakdownHTML(payItems,t.income,false);
+
+ const catMap={};
+ t.exp.forEach(x=>{catMap[x.category]=(catMap[x.category]||0)+Number(x.amount)});
+ const catItems=Object.entries(catMap).sort((x,y)=>y[1]-x[1]);
+ document.getElementById('weekExpenseBreakdown').innerHTML=breakdownHTML(catItems,t.expenses,true);
+
+ const recent=[...data.income.map(x=>({...x,k:'income'})),...data.expenses.map(x=>({...x,k:'expenses'}))].sort((x,y)=>y.date.localeCompare(x.date)).slice(0,6);
+ document.getElementById('recent').innerHTML=recent.length?recent.map(x=>entryHTML(x,x.k)).join(''):'<div class="empty">No entries yet. Add your first income or expense.</div>';
+
+ renderLists();
+ renderReports();
+ document.getElementById('storageStats').textContent=`Saved on this device: ${data.income.length} income · ${data.expenses.length} expenses · ${data.shifts.length} shifts · ${data.reminders.length} reminders`;
+}
+
+function taxYearForDate(dateStr){
+ const [y,m,d]=dateStr.split('-').map(Number);
+ return (m<4||(m===4&&d<6))?y-1:y;
+}
+
+function populateTaxYearSelect(){
+ const sel=document.getElementById('taxYearSelect');
+ const current=taxYearForDate(today);
+ const years=new Set([current,current-1]);
+ [...data.income,...data.expenses,...data.shifts].forEach(x=>{if(x.date)years.add(taxYearForDate(x.date))});
+ const prevVal=sel.value?Number(sel.value):current;
+ const sorted=[...years].sort((a,b)=>b-a);
+ sel.innerHTML=sorted.map(y=>`<option value="${y}">${y}/${String(y+1).slice(-2)} tax year</option>`).join('');
+ sel.value=sorted.includes(prevVal)?prevVal:current;
+}
+
+document.getElementById('taxYearSelect').addEventListener('change',renderReports);
+
+function renderReports(){
+ const sel=document.getElementById('taxYearSelect');
+ if(!sel.options.length)populateTaxYearSelect();
+ const startYear=Number(sel.value)||taxYearForDate(today);
+ const start=new Date(startYear,3,6), end=new Date(startYear+1,3,5);
+ const a=iso(start), b=iso(end), t=totals(a,b);
+
+ document.getElementById('taxYearLabel').textContent=`${startYear}/${String(startYear+1).slice(-2)} (${a} to ${b})`;
+ document.getElementById('annualSummary').innerHTML=[
+  ['Income',money(t.income)],
+  ['Recorded expenses',money(t.expenses)],
+  ['Profit before tax',money(t.profit)],
+  ['Tax reserve estimate',money(t.tax)],
+  ['Estimated remaining',money(t.left)],
+  ['Business miles logged',`${t.miles.toFixed(1).replace(/\.0$/,'')} mi`],
+  ['Hours logged',`${t.hours.toFixed(1).replace(/\.0$/,'')} hrs`]
+ ].map(([k,v])=>`<div class="item row"><span>${k}</span><strong>${v}</strong></div>`).join('');
+
+ const hmrcMileage=(Math.min(10000,t.miles)*0.45)+(Math.max(0,t.miles-10000)*0.25);
+ const vehicleCats=['Fuel / charging','Insurance','Vehicle tax','MOT / inspection','Servicing / repairs','Tyres','Vehicle finance interest','Car cleaning'];
+ const actualVehicleCosts=sum(t.exp.filter(x=>vehicleCats.includes(x.category)));
+ document.getElementById('mileageCompare').innerHTML=`
+  <div class="item row"><span>HMRC simplified mileage (${t.miles.toFixed(0)} mi)</span><strong>${money(hmrcMileage)}</strong></div>
+  <div class="item row"><span>Actual vehicle costs recorded</span><strong>${money(actualVehicleCosts)}</strong></div>`;
+
+ const catMap={};
+ t.exp.forEach(x=>{catMap[x.category]=(catMap[x.category]||0)+Number(x.amount)});
+ document.getElementById('reportExpenseCats').innerHTML=breakdownHTML(Object.entries(catMap).sort((x,y)=>y[1]-x[1]),t.expenses,true);
+
+ const methMap={};
+ t.inc.forEach(x=>{methMap[x.method]=(methMap[x.method]||0)+Number(x.amount)});
+ document.getElementById('reportIncomeMethods').innerHTML=breakdownHTML(Object.entries(methMap).sort((x,y)=>y[1]-x[1]),t.income,false);
+
+ const months=[];
+ for(let i=0;i<12;i++){
+  const d=new Date(start.getFullYear(),start.getMonth()+i,1);
+  const from=iso(d), to=iso(new Date(d.getFullYear(),d.getMonth()+1,0)), z=totals(from,to);
+  months.push(`<tr><td>${d.toLocaleDateString('en-GB',{month:'short',year:'numeric'})}</td><td>${money(z.income)}</td><td>${money(z.expenses)}</td><td>${money(z.profit)}</td></tr>`);
+ }
+ document.getElementById('monthly').innerHTML='<table><thead><tr><th>Month</th><th>Income</th><th>Costs</th><th>Profit</th></tr></thead><tbody>'+months.join('')+'</tbody></table>';
+
+ const all=totals('0000-01-01','9999-12-31');
+ document.getElementById('allTime').innerHTML=`
+  <div class="item row"><span>Total income</span><strong>${money(all.income)}</strong></div>
+  <div class="item row"><span>Total expenses</span><strong>${money(all.expenses)}</strong></div>
+  <div class="item row"><span>Profit before tax</span><strong>${money(all.profit)}</strong></div>
+  <div class="item row"><span>Total miles logged</span><strong>${all.miles.toFixed(0)} mi</strong></div>`;
+}
+
+function saveSettings(){
+ const v=Number(document.getElementById('taxRate').value);
+ const g=Number(document.getElementById('weeklyGoal').value)||0;
+ if(!Number.isFinite(v)||v<0||v>100){alert('Enter a tax percentage from 0 to 100.');return}
+ if(g<0){alert('Weekly goal cannot be negative.');return}
+ settings.taxRate=v;
+ settings.weeklyGoal=g;
+ localStorage.setItem(SET,JSON.stringify(settings));
+ render();
+ toast('Settings saved');
+}
+
+function backup(){
+ settings.lastBackupAt=new Date().toISOString();
+ localStorage.setItem(SET,JSON.stringify(settings));
+ const blob=new Blob([JSON.stringify({app:'TaxiPocket',version:3,exportedAt:settings.lastBackupAt,data,settings},null,2)],{type:'application/json'});
+ download(blob,'taxipocket-backup-'+today+'.json');
+ renderAlerts();
+ toast('Backup downloaded');
+}
+
+function exportCSV(){
+ const rows=[['Kind','Date','Amount GBP','Category or type','Payment method','Miles','Hours','Note']];
+ data.income.forEach(x=>rows.push(['Income',x.date,x.amount,x.type,x.method,'','',x.note||'']));
+ data.expenses.forEach(x=>rows.push(['Expense',x.date,x.amount,x.category,x.paidFrom,'','',x.note||'']));
+ data.shifts.forEach(x=>rows.push(['Shift',x.date,'','','',x.miles,x.hours,x.note||'']));
+ data.reminders.forEach(x=>rows.push(['Reminder',x.expiryDate,'',x.title,'','','',x.note||'']));
+ const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+ download(new Blob([csv],{type:'text/csv'}),'taxipocket-records-'+today+'.csv');
+ toast('CSV exported');
+}
+
+function download(blob,name){
+ const u=URL.createObjectURL(blob), a=document.createElement('a');
+ a.href=u; a.download=name; a.click();
+ setTimeout(()=>URL.revokeObjectURL(u),1000);
+}
+
+document.getElementById('restoreFile').addEventListener('change',async e=>{
+ const f=e.target.files[0]; if(!f)return;
+ try{
+  const x=JSON.parse(await f.text());
+  if(!x.data||!Array.isArray(x.data.income)||!Array.isArray(x.data.expenses))throw Error();
+  if(!confirm('Restore this backup? It will replace the records currently on this device.'))return;
+  data={
+   income:x.data.income,
+   expenses:x.data.expenses,
+   shifts:Array.isArray(x.data.shifts)?x.data.shifts:[],
+   reminders:Array.isArray(x.data.reminders)?x.data.reminders:[]
+  };
+  settings={...settings,...(x.settings||{})};
+  localStorage.setItem(SET,JSON.stringify(settings));
+  document.getElementById('taxRate').value=settings.taxRate;
+  document.getElementById('weeklyGoal').value=settings.weeklyGoal||'';
+  save();
+  toast('Backup restored');
+ }catch(_){alert('That file does not look like a valid TaxiPocket backup.')}
+ e.target.value='';
+});
+
+function clearAllData(){
+ if(!confirm('Delete ALL income, expense, shift and reminder records on this device? Make sure you downloaded a backup first.'))return;
+ if(!confirm('Are you 100% sure? This cannot be undone.'))return;
+ data={income:[],expenses:[],shifts:[],reminders:[]};
+ save();
+ toast('All records cleared');
+}
+
+populateTaxYearSelect();
+render();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./service-worker.js').catch(()=>{});
+</script>
+</body>
+</html>
