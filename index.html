@@ -38,9 +38,9 @@ form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 label{display:block;font-size:12px;font-weight:650;color:#52676b}
 input,select{width:100%;margin-top:6px;border:1px solid #d4dfdc;border-radius:10px;padding:11px;background:#fff;color:#172b2e;font:inherit;min-width:0}
 button.primary,.action{border:0;border-radius:11px;background:var(--ink);color:white;padding:12px 15px;font-weight:650;cursor:pointer}
-button.secondary{border:1px solid var(--line);background:white;color:var(--ink);border-radius:10px;padding:9px 12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+.secondary{border:1px solid var(--line);background:white;color:var(--ink);border-radius:10px;padding:9px 12px;font-size:inherit;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;width:auto}
 button.danger{border:1px solid #f0d0ce;background:#fff5f5;color:var(--red);border-radius:10px;padding:9px 12px;font-weight:600;cursor:pointer}
-.form-actions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.form-actions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .chips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
 .chip{border:1px solid #d4dfdc;background:#f7faf9;color:#23444b;border-radius:20px;padding:7px 12px;font-size:12px;font-weight:600;cursor:pointer}
 .chip:active{background:#e3eeeb}
@@ -319,9 +319,9 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
  </div>
 
  <div class="card">
-  <h3>Home screen app icon</h3>
-  <p class="note">Download this icon file (`apple-touch-icon.png`) and upload it into your GitHub `taxipocket` folder so your phone shows the TaxiPocket logo instead of another app's logo.</p>
-  <button class="secondary" onclick="downloadAppIcon()">Download TaxiPocket icon (PNG)</button>
+  <h3>Import from Apple Numbers (CSV)</h3>
+  <p class="note">In Apple Numbers, click <strong>File → Export To → CSV…</strong> and save the file on your MacBook. Then select that CSV file here to load all your weeks at once.</p>
+  <label class="primary" style="cursor:pointer;display:inline-flex;width:auto">Import Numbers CSV<input type="file" accept=".csv,text/csv" id="importCsvFile" style="display:none"></label>
  </div>
 
  <div class="card">
@@ -408,7 +408,7 @@ function toast(msg){
  t.textContent=msg;
  t.classList.add('show');
  clearTimeout(toast._tm);
- toast._tm=setTimeout(()=>t.classList.remove('show'),2200);
+ toast._tm=setTimeout(()=>t.classList.remove('show'),2500);
 }
 
 function goPage(pageId){
@@ -868,38 +868,109 @@ function saveSettings(){
  toast('Settings saved');
 }
 
-function downloadAppIcon(){
- const c=document.createElement('canvas');
- c.width=512; c.height=512;
- const g=c.getContext('2d');
- g.fillStyle='#183b43';
- g.fillRect(0,0,512,512);
- g.fillStyle='#2b5860';
- g.beginPath();
- const x=116,y=74,w=280,h=240,r=56;
- g.moveTo(x+r,y);
- g.arcTo(x+w,y,x+w,y+h,r);
- g.arcTo(x+w,y+h,x,y+h,r);
- g.arcTo(x,y+h,x,y,r);
- g.arcTo(x,y,x+w,y,r);
- g.closePath();
- g.fill();
- g.textAlign='center';
- g.textBaseline='middle';
- g.font='165px -apple-system,BlinkMacSystemFont,"Segoe UI Emoji","Apple Color Emoji",sans-serif';
- g.fillText('🚕',256,196);
- g.fillStyle='#ffffff';
- g.font='bold 64px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif';
- g.fillText('TaxiPocket',256,404);
- c.toBlob(blob=>{
-  if(blob){download(blob,'apple-touch-icon.png');toast('App icon downloaded');}
- },'image/png');
+function parseCSVRows(text){
+ const clean=text.replace(/^\uFEFF/,'');
+ const firstLines=clean.split(/\r?\n/).slice(0,5).join('\n');
+ const delim=(firstLines.split(';').length>firstLines.split(',').length)?';':',';
+ const rows=[];
+ let row=[], val='', inQ=false;
+ for(let i=0;i<clean.length;i++){
+  const c=clean[i], n=clean[i+1];
+  if(inQ){
+   if(c==='"'&&n==='"'){val+='"';i++}
+   else if(c==='"'){inQ=false}
+   else{val+=c}
+  }else{
+   if(c==='"'){inQ=true}
+   else if(c===delim){row.push(val.trim());val=''}
+   else if(c==='\r'||c==='\n'){if(c==='\r'&&n==='\n')i++;row.push(val.trim());if(row.some(x=>x!==''))rows.push(row);row=[];val=''}
+   else{val+=c}
+  }
+ }
+ if(val!==''||row.length){row.push(val.trim());if(row.some(x=>x!==''))rows.push(row)}
+ return rows;
 }
+
+function parseMoneyVal(s){
+ const n=Number(String(s||'').replace(/[£$,\s]/g,''));
+ return Number.isFinite(n)?Math.round(n*100)/100:0;
+}
+
+function parseSheetDate(s){
+ const t=String(s||'').trim();
+ if(/^\d{4}-\d{2}-\d{2}$/.test(t))return t;
+ const m=t.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+ if(m){
+  const d=m[1].padStart(2,'0'), mo=m[2].padStart(2,'0');
+  const y=m[3].length===2?'20'+m[3]:m[3];
+  return `${y}-${mo}-${d}`;
+ }
+ return null;
+}
+
+document.getElementById('importCsvFile').addEventListener('change',async e=>{
+ const f=e.target.files[0]; if(!f)return;
+ try{
+  const rows=parseCSVRows(await f.text());
+  const hIdx=rows.findIndex(r=>r.some(c=>/weekending|week date|income from bank|income from cash/i.test(c)));
+  if(hIdx<0){alert('Could not find your Apple Numbers column headers (Week DATE, WeekEnding DATE, Income from Bank, etc.).');return}
+  const hdr=rows[hIdx].map(c=>c.toLowerCase().replace(/\s+/g,' ').trim());
+  const col=rx=>hdr.findIndex(h=>rx.test(h));
+  const iWk=col(/^week$/), iStart=col(/week date/), iEnd=col(/weekending/);
+  const iBank=col(/income from bank/), iCash=col(/income from cash/), iTotInc=col(/totalweekly income/);
+  const iTotExp=col(/totalweekly expenses/), iFuel=col(/^fuel$/), iRent=col(/^rent$/);
+  const iIns=col(/insurance/), iLic=col(/local authority|lic/), iMot=col(/mot|repairs/);
+
+  const newInc=[], newExp=[];
+  let weeksCount=0;
+  for(let r=hIdx+1;r<rows.length;r++){
+   const row=rows[r];
+   const dateStr=parseSheetDate(iEnd>=0?row[iEnd]:'')||parseSheetDate(iStart>=0?row[iStart]:'');
+   if(!dateStr)continue;
+   const wkLabel=(iWk>=0&&row[iWk])?`Week ${row[iWk]}`:`Week ending ${dateStr}`;
+   const bank=iBank>=0?parseMoneyVal(row[iBank]):0;
+   const cash=iCash>=0?parseMoneyVal(row[iCash]):0;
+   const totInc=iTotInc>=0?parseMoneyVal(row[iTotInc]):0;
+   const fuel=iFuel>=0?parseMoneyVal(row[iFuel]):0;
+   const rent=iRent>=0?parseMoneyVal(row[iRent]):0;
+   const ins=iIns>=0?parseMoneyVal(row[iIns]):0;
+   const lic=iLic>=0?parseMoneyVal(row[iLic]):0;
+   const mot=iMot>=0?parseMoneyVal(row[iMot]):0;
+   const totExp=iTotExp>=0?parseMoneyVal(row[iTotExp]):0;
+
+   if(bank===0&&cash===0&&totInc===0&&totExp===0&&fuel===0&&rent===0&&ins===0&&lic===0&&mot===0)continue;
+   weeksCount++;
+
+   if(bank>0)newInc.push({id:uid(),date:dateStr,amount:bank,method:'Bank transfer',type:'Taxi fares',note:`${wkLabel} · Bank`});
+   if(cash>0)newInc.push({id:uid(),date:dateStr,amount:cash,method:'Cash',type:'Taxi fares',note:`${wkLabel} · Cash`});
+   if(bank===0&&cash===0&&totInc>0)newInc.push({id:uid(),date:dateStr,amount:totInc,method:'Other',type:'Taxi fares',note:wkLabel});
+
+   if(fuel>0)newExp.push({id:uid(),date:dateStr,amount:fuel,category:'Fuel / charging',paidFrom:'Card',note:`${wkLabel} · Fuel`});
+   if(rent>0)newExp.push({id:uid(),date:dateStr,amount:rent,category:'Company rent / commission',paidFrom:'Bank',note:`${wkLabel} · Rent`});
+   if(ins>0)newExp.push({id:uid(),date:dateStr,amount:ins,category:'Insurance',paidFrom:'Bank',note:`${wkLabel} · Insurance / Road Tax`});
+   if(lic>0)newExp.push({id:uid(),date:dateStr,amount:lic,category:'Licensing / council',paidFrom:'Bank',note:`${wkLabel} · Plate & Badge`});
+   if(mot>0)newExp.push({id:uid(),date:dateStr,amount:mot,category:'Servicing / repairs',paidFrom:'Bank',note:`${wkLabel} · MOT, Repairs & Other`});
+
+   const knownExp=Math.round((fuel+rent+ins+lic+mot)*100)/100;
+   const extraExp=Math.round((totExp-knownExp)*100)/100;
+   if(extraExp>0.01)newExp.push({id:uid(),date:dateStr,amount:extraExp,category:'Other',paidFrom:'Bank',note:`${wkLabel} · Other weekly expense`});
+  }
+
+  if(!weeksCount){alert('No valid weekly rows were found in that CSV file.');return}
+  const msg=`Found ${weeksCount} weeks in your Numbers file:\n• Income: ${money(sum(newInc))} (${newInc.length} entries)\n• Expenses: ${money(sum(newExp))} (${newExp.length} entries)\n\nAdd all of these to TaxiPocket?`;
+  if(!confirm(msg))return;
+  data.income.push(...newInc);
+  data.expenses.push(...newExp);
+  save();
+  toast(`Imported ${weeksCount} weeks!`);
+ }catch(_){alert('Could not read that CSV file. Make sure you exported it from Apple Numbers as CSV.')}
+ e.target.value='';
+});
 
 function backup(){
  settings.lastBackupAt=new Date().toISOString();
  localStorage.setItem(SET,JSON.stringify(settings));
- const blob=new Blob([JSON.stringify({app:'TaxiPocket',version:4,exportedAt:settings.lastBackupAt,data,settings},null,2)],{type:'application/json'});
+ const blob=new Blob([JSON.stringify({app:'TaxiPocket',version:6,exportedAt:settings.lastBackupAt,data,settings},null,2)],{type:'application/json'});
  download(blob,'taxipocket-backup-'+today+'.json');
  renderAlerts();
  toast('Backup downloaded');
