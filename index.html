@@ -47,8 +47,8 @@ button.danger{border:1px solid #f0d0ce;background:#fff5f5;color:var(--red);borde
 .calc-box{background:#f7faf9;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
 .calc-grid{display:grid;grid-template-columns:1fr 110px auto;gap:8px;align-items:end}
 .calc-grid input,.calc-grid select{margin-top:4px;padding:9px}
-.filters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
-.filters input,.filters select{margin-top:0;padding:9px 11px;font-size:14px}
+.filters-3{display:grid;grid-template-columns:1fr 1fr 150px;gap:10px;margin-bottom:12px}
+.filters-3 input,.filters-3 select{margin-top:0;padding:9px 11px;font-size:14px}
 .list{display:flex;flex-direction:column}.item{padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
 .item small{display:block;color:var(--muted);margin-top:4px}
 .tag{font-size:11px;padding:4px 8px;border-radius:20px;background:#edf4f1;color:#356253;font-weight:600}
@@ -60,7 +60,10 @@ button.danger{border:1px solid #f0d0ce;background:#fff5f5;color:var(--red);borde
 .bar{height:8px;border-radius:20px;background:#e8efed;overflow:hidden;margin-top:6px}
 .bar span{display:block;height:100%;background:#55a987;border-radius:20px}
 .bar.cost span{background:#c9736d}
-table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:10px 6px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}td,th{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}
+tr.clickable{cursor:pointer}tr.clickable:hover{background:#f7faf9}
+tr.total-row td{font-weight:700;border-top:2px solid var(--line);border-bottom:0;background:#f7faf9}
 footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
 .modal-backdrop{position:fixed;inset:0;background:rgba(16,32,36,.52);display:none;align-items:center;justify-content:center;padding:16px;z-index:100}
 .modal-backdrop.open{display:flex}
@@ -71,10 +74,10 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .kpi strong{font-size:20px}
  main{padding-left:12px;padding-right:12px}
- form,.filters,.calc-grid{grid-template-columns:1fr}
+ form,.filters-3,.calc-grid{grid-template-columns:1fr}
 }
 @media(min-width:681px){main{padding-top:22px}}
-@media print{nav,button,.filters,.chips,.calc-box,form,footer{display:none!important}body{background:#fff}.card{box-shadow:none;border:1px solid #ccc}.page{display:block!important}}
+@media print{nav,button,.filters-3,.chips,.calc-box,form,footer{display:none!important}body{background:#fff}.card{box-shadow:none;border:1px solid #ccc}.page{display:block!important}}
 </style>
 </head>
 <body>
@@ -116,6 +119,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
   <div style="display:flex;gap:6px;flex-wrap:wrap">
    <button class="secondary" onclick="changeWeek(-1)">← Week</button>
    <button class="secondary" onclick="resetWeek()">Today</button>
+   <button class="secondary" id="latestBtn" onclick="jumpToLatestWeek()" style="display:none">Latest</button>
    <button class="secondary" onclick="changeWeek(1)">Week →</button>
   </div>
  </div>
@@ -125,6 +129,14 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
   <div class="card kpi"><small>Expenses (incl. rent)</small><strong id="dExpenses">£0.00</strong></div>
   <div class="card kpi"><small>Profit before tax</small><strong id="dProfit">£0.00</strong></div>
   <div class="card kpi"><small>Tax reserve estimate</small><strong id="dTax">£0.00</strong></div>
+ </div>
+
+ <div class="card">
+  <div class="stats-strip">
+   <div><small>Fuel this week</small><strong id="dFuel" class="negative">£0.00</strong></div>
+   <div><small>Company rent</small><strong id="dRent" class="negative">£0.00</strong></div>
+   <div><small>Other costs</small><strong id="dOtherCost" class="negative">£0.00</strong></div>
+  </div>
  </div>
 
  <div class="card">
@@ -152,24 +164,31 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
 
 <section id="income" class="page">
  <h2>Weekly bookkeeping · Income</h2>
- <p class="note">Record fares, private hire, app payouts and tips. To enter last week's work, set the date to last week.</p>
+ <p class="note">Record fares, private hire, app payouts and tips. The list below shows one clean week at a time (or switch to All dates).</p>
  <div class="card">
   <form id="incomeForm">
    <label>Date<input name="date" type="date" required></label>
    <label>Amount (£)<input name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required></label>
    <label>Payment method<select name="method"><option>Cash</option><option>Card</option><option>Bank transfer</option><option>Uber / Bolt / app payout</option><option>Other</option></select></label>
    <label>Income type<select name="type"><option>Taxi fares</option><option>Private hire</option><option>Tips</option><option>Other business income</option></select></label>
-   <label style="grid-column:1/-1">Note (optional)<input name="note" maxlength="100" placeholder="e.g. Last week shifts"></label>
+   <label style="grid-column:1/-1">Note (optional)<input name="note" maxlength="100" placeholder="e.g. Friday evening shift"></label>
    <div class="form-actions"><button class="primary">Save income</button></div>
   </form>
  </div>
  <div class="card">
-  <div class="row" style="margin-bottom:10px"><h3 style="margin:0">Income entries</h3><span class="tag" id="incomeSummary">0 entries</span></div>
-  <div class="filters">
+  <div class="row" style="margin-bottom:10px">
+   <div><h3 style="margin:0">Income entries</h3><small class="muted" id="incomePeriodLabel"></small></div>
+   <span class="tag" id="incomeSummary">0 entries</span>
+  </div>
+  <div class="filters-3">
    <input id="incomeSearch" type="search" placeholder="Search note, type or amount...">
    <select id="incomeFilterMethod">
     <option value="">All payment methods</option>
     <option>Cash</option><option>Card</option><option>Bank transfer</option><option>Uber / Bolt / app payout</option><option>Other</option>
+   </select>
+   <select id="incomeFilterPeriod">
+    <option value="week">Selected week</option>
+    <option value="all">All dates</option>
    </select>
   </div>
   <div id="incomeList" class="list"></div>
@@ -178,7 +197,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
 
 <section id="expenses" class="page">
  <h2>Weekly bookkeeping · Expenses</h2>
- <p class="note">Add your company rent, fuel, insurance, or any taxi costs. Tap a quick button or use the Company Rent calculator below.</p>
+ <p class="note">Add your company rent, fuel, insurance, or any taxi costs. The list below shows one clean week at a time (or switch to All dates).</p>
  <div class="chips">
   <button type="button" class="chip" onclick="presetExpense('Company rent / commission','Weekly company rent','Bank')">🏢 Company rent</button>
   <button type="button" class="chip" onclick="presetExpense('Fuel / charging','Fuel / charging','Card')">⛽ Fuel</button>
@@ -220,10 +239,17 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
  </div>
 
  <div class="card">
-  <div class="row" style="margin-bottom:10px"><h3 style="margin:0">Expense entries</h3><span class="tag" id="expenseSummary">0 entries</span></div>
-  <div class="filters">
+  <div class="row" style="margin-bottom:10px">
+   <div><h3 style="margin:0">Expense entries</h3><small class="muted" id="expensePeriodLabel"></small></div>
+   <span class="tag" id="expenseSummary">0 entries</span>
+  </div>
+  <div class="filters-3">
    <input id="expenseSearch" type="search" placeholder="Search supplier, note or amount...">
    <select id="expenseFilterCat"><option value="">All categories</option></select>
+   <select id="expenseFilterPeriod">
+    <option value="week">Selected week</option>
+    <option value="all">All dates</option>
+   </select>
   </div>
   <div id="expenseList" class="list"></div>
  </div>
@@ -294,14 +320,22 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
  </div>
 
  <div class="card">
+  <div class="row" style="margin-bottom:8px">
+   <div><h3 style="margin:0">Weekly totals (every week)</h3><small class="muted">Tap any week to open it in Overview</small></div>
+  </div>
+  <div id="weeklyTable" class="table-wrap"></div>
+ </div>
+
+ <div class="card"><h3>Monthly totals</h3><div id="monthly" class="table-wrap"></div></div>
+ <div class="card"><h3>Expenses by category (tax year)</h3><div id="reportExpenseCats" class="list"></div></div>
+ <div class="card"><h3>Income by payment method (tax year)</h3><div id="reportIncomeMethods" class="list"></div></div>
+
+ <div class="card">
   <h3>Vehicle costs vs HMRC simplified mileage</h3>
   <div id="mileageCompare"></div>
   <p class="note">HMRC simplified mileage rates are 45p/mile for the first 10,000 business miles in a tax year and 25p/mile after. You normally choose either simplified mileage OR actual vehicle running costs (not both) for a vehicle—check with an accountant.</p>
  </div>
 
- <div class="card"><h3>Expenses by category (tax year)</h3><div id="reportExpenseCats" class="list"></div></div>
- <div class="card"><h3>Income by payment method (tax year)</h3><div id="reportIncomeMethods" class="list"></div></div>
- <div class="card"><h3>Monthly totals</h3><div id="monthly"></div></div>
  <div class="card"><h3>All-time totals</h3><div id="allTime"></div></div>
 </section>
 
@@ -403,6 +437,23 @@ const sum=(arr,field='amount')=>arr.reduce((s,x)=>s+(Number(x[field])||0),0);
 const inRange=(x,a,b)=>x>=a&&x<=b;
 const daysBetween=(a,b)=>Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/86400000);
 
+function mondayOf(dateStr){
+ const [y,m,d]=dateStr.split('-').map(Number);
+ const dt=new Date(Date.UTC(y,m-1,d));
+ const day=(dt.getUTCDay()+6)%7;
+ dt.setUTCDate(dt.getUTCDate()-day);
+ return dt.toISOString().slice(0,10);
+}
+function addDaysISO(dateStr,n){
+ const [y,m,d]=dateStr.split('-').map(Number);
+ const dt=new Date(Date.UTC(y,m-1,d+n));
+ return dt.toISOString().slice(0,10);
+}
+function shortDate(dateStr){
+ const [y,m,d]=dateStr.split('-').map(Number);
+ return new Date(Date.UTC(y,m-1,d)).toLocaleDateString('en-GB',{day:'2-digit',month:'short',timeZone:'UTC'});
+}
+
 function toast(msg){
  const t=document.getElementById('toast');
  t.textContent=msg;
@@ -439,13 +490,25 @@ function save(){
 }
 
 function weekRange(offset=0){
- const d=new Date();
- d.setHours(0,0,0,0);
- const day=(d.getDay()+6)%7;
- d.setDate(d.getDate()-day+offset*7);
- const start=iso(d);
- d.setDate(d.getDate()+6);
- return [start,iso(d)];
+ const baseMon=mondayOf(today);
+ const start=addDaysISO(baseMon,offset*7);
+ return [start,addDaysISO(start,6)];
+}
+
+function jumpToWeek(mondayISO){
+ const baseMon=mondayOf(today);
+ weekOffset=Math.round(daysBetween(baseMon,mondayISO)/7);
+ goPage('dashboard');
+}
+
+function latestEntryDate(){
+ const dates=[...data.income,...data.expenses,...data.shifts].map(x=>x.date).filter(Boolean).sort();
+ return dates.length?dates[dates.length-1]:null;
+}
+
+function jumpToLatestWeek(){
+ const d=latestEntryDate();
+ if(d)jumpToWeek(mondayOf(d));
 }
 
 function totals(a,b){
@@ -466,9 +529,11 @@ document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()
 document.getElementById('incomeForm').addEventListener('submit',e=>{
  e.preventDefault();
  const f=new FormData(e.target);
- data.income.unshift({id:uid(),date:f.get('date'),amount:Number(f.get('amount')),method:f.get('method'),type:f.get('type'),note:String(f.get('note')||'').trim()});
+ const dt=f.get('date');
+ data.income.unshift({id:uid(),date:dt,amount:Number(f.get('amount')),method:f.get('method'),type:f.get('type'),note:String(f.get('note')||'').trim()});
+ weekOffset=Math.round(daysBetween(mondayOf(today),mondayOf(dt))/7);
  e.target.reset();
- e.target.date.value=today;
+ e.target.date.value=dt;
  save();
  toast('Income saved');
 });
@@ -476,9 +541,11 @@ document.getElementById('incomeForm').addEventListener('submit',e=>{
 document.getElementById('expenseForm').addEventListener('submit',e=>{
  e.preventDefault();
  const f=new FormData(e.target);
- data.expenses.unshift({id:uid(),date:f.get('date'),amount:Number(f.get('amount')),category:f.get('category'),paidFrom:f.get('paidFrom'),note:String(f.get('note')||'').trim()});
+ const dt=f.get('date');
+ data.expenses.unshift({id:uid(),date:dt,amount:Number(f.get('amount')),category:f.get('category'),paidFrom:f.get('paidFrom'),note:String(f.get('note')||'').trim()});
+ weekOffset=Math.round(daysBetween(mondayOf(today),mondayOf(dt))/7);
  e.target.reset();
- e.target.date.value=today;
+ e.target.date.value=dt;
  save();
  toast('Expense saved');
 });
@@ -692,22 +759,36 @@ function breakdownHTML(items,total,isCost=false){
  }).join('');
 }
 
-['incomeSearch','incomeFilterMethod','expenseSearch','expenseFilterCat'].forEach(id=>{
+['incomeSearch','incomeFilterMethod','incomeFilterPeriod','expenseSearch','expenseFilterCat','expenseFilterPeriod'].forEach(id=>{
  document.getElementById(id).addEventListener('input',renderLists);
 });
 
+function showAllLists(kind){
+ document.getElementById(kind==='income'?'incomeFilterPeriod':'expenseFilterPeriod').value='all';
+ renderLists();
+}
+
 function renderLists(){
+ const [wa,wb]=weekRange(weekOffset);
  const iq=document.getElementById('incomeSearch').value.trim().toLowerCase();
  const im=document.getElementById('incomeFilterMethod').value;
- const incFiltered=data.income.filter(x=>(!im||x.method===im)&&(!iq||`${x.type} ${x.method} ${x.note} ${x.amount} ${x.date}`.toLowerCase().includes(iq)));
+ const ip=document.getElementById('incomeFilterPeriod').value;
+ document.getElementById('incomePeriodLabel').textContent=ip==='week'?`Showing week: ${wa} to ${wb}`:'Showing all dates';
+ const incFiltered=data.income.filter(x=>(ip==='all'||inRange(x.date,wa,wb))&&(!im||x.method===im)&&(!iq||`${x.type} ${x.method} ${x.note} ${x.amount} ${x.date}`.toLowerCase().includes(iq)));
  document.getElementById('incomeSummary').textContent=`${incFiltered.length} · ${money(sum(incFiltered))}`;
- document.getElementById('incomeList').innerHTML=incFiltered.length?incFiltered.map(x=>entryHTML(x,'income')).join(''):'<div class="empty">No matching income entries.</div>';
+ document.getElementById('incomeList').innerHTML=incFiltered.length
+  ?incFiltered.map(x=>entryHTML(x,'income')).join('')
+  :`<div class="empty">No income entries for this view.${ip==='week'&&data.income.length?'<br><br><button type="button" class="secondary" onclick="showAllLists(\'income\')">Show all dates</button> <button type="button" class="secondary" onclick="jumpToLatestWeek()">Go to latest week</button>':''}</div>`;
 
  const eq=document.getElementById('expenseSearch').value.trim().toLowerCase();
  const ec=document.getElementById('expenseFilterCat').value;
- const expFiltered=data.expenses.filter(x=>(!ec||x.category===ec)&&(!eq||`${x.category} ${x.paidFrom} ${x.note} ${x.amount} ${x.date}`.toLowerCase().includes(eq)));
+ const ep=document.getElementById('expenseFilterPeriod').value;
+ document.getElementById('expensePeriodLabel').textContent=ep==='week'?`Showing week: ${wa} to ${wb}`:'Showing all dates';
+ const expFiltered=data.expenses.filter(x=>(ep==='all'||inRange(x.date,wa,wb))&&(!ec||x.category===ec)&&(!eq||`${x.category} ${x.paidFrom} ${x.note} ${x.amount} ${x.date}`.toLowerCase().includes(eq)));
  document.getElementById('expenseSummary').textContent=`${expFiltered.length} · ${money(sum(expFiltered))}`;
- document.getElementById('expenseList').innerHTML=expFiltered.length?expFiltered.map(x=>entryHTML(x,'expenses')).join(''):'<div class="empty">No matching expense entries.</div>';
+ document.getElementById('expenseList').innerHTML=expFiltered.length
+  ?expFiltered.map(x=>entryHTML(x,'expenses')).join('')
+  :`<div class="empty">No expense entries for this view.${ep==='week'&&data.expenses.length?'<br><br><button type="button" class="secondary" onclick="showAllLists(\'expenses\')">Show all dates</button> <button type="button" class="secondary" onclick="jumpToLatestWeek()">Go to latest week</button>':''}</div>`;
 
  document.getElementById('shiftSummary').textContent=`${data.shifts.length} shifts · ${sum(data.shifts,'miles').toFixed(0)} mi`;
  document.getElementById('shiftList').innerHTML=data.shifts.length?data.shifts.map(x=>entryHTML(x,'shifts')).join(''):'<div class="empty">No shifts or mileage logged yet.</div>';
@@ -743,6 +824,8 @@ function render(){
  sortData();
  renderAlerts();
  const [a,b]=weekRange(weekOffset), t=totals(a,b);
+ const latest=latestEntryDate();
+ document.getElementById('latestBtn').style.display=latest?'inline-flex':'none';
  document.getElementById('weekLabel').textContent=`${a} to ${b}`;
  document.getElementById('weekBadge').textContent=weekOffset===0?'This week':weekOffset<0?`${Math.abs(weekOffset)} wk ago`:`In ${weekOffset} wk`;
  document.getElementById('dIncome').textContent=money(t.income);
@@ -750,6 +833,13 @@ function render(){
  document.getElementById('dProfit').textContent=money(t.profit);
  document.getElementById('dTax').textContent=money(t.tax);
  document.getElementById('dTakeHome').textContent=money(t.left);
+
+ const fuelCost=sum(t.exp.filter(x=>x.category==='Fuel / charging'));
+ const rentCost=sum(t.exp.filter(x=>x.category==='Company rent / commission'));
+ const otherCost=Math.max(0,t.expenses-fuelCost-rentCost);
+ document.getElementById('dFuel').textContent=money(fuelCost);
+ document.getElementById('dRent').textContent=money(rentCost);
+ document.getElementById('dOtherCost').textContent=money(otherCost);
 
  const goal=Number(settings.weeklyGoal)||0;
  const goalWrap=document.getElementById('goalProgressWrap');
@@ -777,8 +867,10 @@ function render(){
  const catItems=Object.entries(catMap).sort((x,y)=>y[1]-x[1]);
  document.getElementById('weekExpenseBreakdown').innerHTML=breakdownHTML(catItems,t.expenses,true);
 
- const recent=[...data.income.map(x=>({...x,k:'income'})),...data.expenses.map(x=>({...x,k:'expenses'}))].sort((x,y)=>y.date.localeCompare(x.date)).slice(0,6);
- document.getElementById('recent').innerHTML=recent.length?recent.map(x=>entryHTML(x,x.k)).join(''):'<div class="empty">No entries yet. Add your first income or expense.</div>';
+ const weekEntries=[...t.inc.map(x=>({...x,k:'income'})),...t.exp.map(x=>({...x,k:'expenses'}))].sort((x,y)=>y.date.localeCompare(x.date));
+ document.getElementById('recent').innerHTML=weekEntries.length
+  ?weekEntries.slice(0,8).map(x=>entryHTML(x,x.k)).join('')
+  :`<div class="empty">No entries for this week.${latest?'<br><br><button type="button" class="secondary" onclick="jumpToLatestWeek()">Jump to latest week ('+esc(latest)+')</button>':''}</div>`;
 
  renderLists();
  renderReports();
@@ -820,6 +912,46 @@ function renderReports(){
   ['Business miles logged',`${t.miles.toFixed(1).replace(/\.0$/,'')} mi`],
   ['Hours logged',`${t.hours.toFixed(1).replace(/\.0$/,'')} hrs`]
  ].map(([k,v])=>`<div class="item row"><span>${k}</span><strong>${v}</strong></div>`).join('');
+
+ const wkMap={};
+ const ensureWk=mon=>{if(!wkMap[mon])wkMap[mon]={mon,bank:0,cashOther:0,income:0,fuel:0,rent:0,other:0,expenses:0}};
+ t.inc.forEach(x=>{
+  const mon=mondayOf(x.date); ensureWk(mon);
+  const amt=Number(x.amount)||0;
+  if(x.method==='Bank transfer')wkMap[mon].bank+=amt; else wkMap[mon].cashOther+=amt;
+  wkMap[mon].income+=amt;
+ });
+ t.exp.forEach(x=>{
+  const mon=mondayOf(x.date); ensureWk(mon);
+  const amt=Number(x.amount)||0;
+  if(x.category==='Fuel / charging')wkMap[mon].fuel+=amt;
+  else if(x.category==='Company rent / commission')wkMap[mon].rent+=amt;
+  else wkMap[mon].other+=amt;
+  wkMap[mon].expenses+=amt;
+ });
+ const wkRows=Object.values(wkMap).sort((x,y)=>y.mon.localeCompare(x.mon));
+ if(wkRows.length){
+  let tb=0,tc=0,ti=0,tf=0,tr=0,to=0,te=0;
+  const body=wkRows.map(w=>{
+   const sun=addDaysISO(w.mon,6), prof=w.income-w.expenses;
+   tb+=w.bank; tc+=w.cashOther; ti+=w.income; tf+=w.fuel; tr+=w.rent; to+=w.other; te+=w.expenses;
+   return `<tr class="clickable" onclick="jumpToWeek('${esc(w.mon)}')">
+    <td><strong>${shortDate(w.mon)} – ${shortDate(sun)}</strong></td>
+    <td>${money(w.bank)}</td><td>${money(w.cashOther)}</td><td><strong>${money(w.income)}</strong></td>
+    <td>${money(w.fuel)}</td><td>${money(w.rent)}</td><td>${money(w.other)}</td><td><strong>${money(w.expenses)}</strong></td>
+    <td class="${prof>=0?'positive':'negative'}"><strong>${money(prof)}</strong></td>
+   </tr>`;
+  }).join('');
+  const tp=ti-te;
+  const totalRow=`<tr class="total-row">
+   <td>Total (${wkRows.length} wks)</td><td>${money(tb)}</td><td>${money(tc)}</td><td>${money(ti)}</td>
+   <td>${money(tf)}</td><td>${money(tr)}</td><td>${money(to)}</td><td>${money(te)}</td>
+   <td class="${tp>=0?'positive':'negative'}">${money(tp)}</td>
+  </tr>`;
+  document.getElementById('weeklyTable').innerHTML='<table><thead><tr><th>Week</th><th>Bank</th><th>Cash/Other</th><th>Income</th><th>Fuel</th><th>Rent</th><th>Other</th><th>Expenses</th><th>Profit</th></tr></thead><tbody>'+body+totalRow+'</tbody></table>';
+ }else{
+  document.getElementById('weeklyTable').innerHTML='<div class="empty">No weekly entries in this tax year yet.</div>';
+ }
 
  const hmrcMileage=(Math.min(10000,t.miles)*0.45)+(Math.max(0,t.miles-10000)*0.25);
  const vehicleCats=['Fuel / charging','Insurance','Vehicle tax','MOT / inspection','Servicing / repairs','Tyres','Vehicle finance interest','Car cleaning'];
@@ -970,7 +1102,7 @@ document.getElementById('importCsvFile').addEventListener('change',async e=>{
 function backup(){
  settings.lastBackupAt=new Date().toISOString();
  localStorage.setItem(SET,JSON.stringify(settings));
- const blob=new Blob([JSON.stringify({app:'TaxiPocket',version:6,exportedAt:settings.lastBackupAt,data,settings},null,2)],{type:'application/json'});
+ const blob=new Blob([JSON.stringify({app:'TaxiPocket',version:7,exportedAt:settings.lastBackupAt,data,settings},null,2)],{type:'application/json'});
  download(blob,'taxipocket-backup-'+today+'.json');
  renderAlerts();
  toast('Backup downloaded');
