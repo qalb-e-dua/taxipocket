@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#183b43">
 <title>TaxiPocket</title>
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<link rel="icon" type="image/png" href="./apple-touch-icon.png">
 <style>
 :root{--ink:#183b43;--muted:#63777b;--bg:#f3f6f5;--card:#fff;--line:#e1e9e7;--green:#147d58;--red:#b44b45;--gold:#a56b16}
 *{box-sizing:border-box}
@@ -314,6 +316,12 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
    <div class="form-actions"><button class="primary">Save settings</button></div>
   </form>
   <p class="note" style="margin-top:10px">Tax reserve is only a cash-planning estimate. Your actual Income Tax and National Insurance depend on total taxable income, allowances, and personal circumstances.</p>
+ </div>
+
+ <div class="card">
+  <h3>Home screen app icon</h3>
+  <p class="note">Download this icon file (`apple-touch-icon.png`) and upload it into your GitHub `taxipocket` folder so your phone shows the TaxiPocket logo instead of another app's logo.</p>
+  <button class="secondary" onclick="downloadAppIcon()">Download TaxiPocket icon (PNG)</button>
  </div>
 
  <div class="card">
@@ -858,6 +866,34 @@ function saveSettings(){
  localStorage.setItem(SET,JSON.stringify(settings));
  render();
  toast('Settings saved');
+}
+
+function downloadAppIcon(){
+ const c=document.createElement('canvas');
+ c.width=512; c.height=512;
+ const g=c.getContext('2d');
+ g.fillStyle='#183b43';
+ g.fillRect(0,0,512,512);
+ g.fillStyle='#2b5860';
+ g.beginPath();
+ const x=116,y=74,w=280,h=240,r=56;
+ g.moveTo(x+r,y);
+ g.arcTo(x+w,y,x+w,y+h,r);
+ g.arcTo(x+w,y+h,x,y+h,r);
+ g.arcTo(x,y+h,x,y,r);
+ g.arcTo(x,y,x+w,y,r);
+ g.closePath();
+ g.fill();
+ g.textAlign='center';
+ g.textBaseline='middle';
+ g.font='165px -apple-system,BlinkMacSystemFont,"Segoe UI Emoji","Apple Color Emoji",sans-serif';
+ g.fillText('🚕',256,196);
+ g.fillStyle='#ffffff';
+ g.font='bold 64px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif';
+ g.fillText('TaxiPocket',256,404);
+ c.toBlob(blob=>{
+  if(blob){download(blob,'apple-touch-icon.png');toast('App icon downloaded');}
+ },'image/png');
 }
 
 function backup(){
