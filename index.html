@@ -10,7 +10,7 @@
 :root{--ink:#183b43;--muted:#63777b;--bg:#f3f6f5;--card:#fff;--line:#e1e9e7;--green:#147d58;--red:#b44b45;--gold:#a56b16}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:#18292c;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-header{background:var(--ink);color:white;padding:22px max(18px,calc((100vw - 980px)/2));padding-bottom:18px}
+header{background:var(--ink);color:white;padding:20px max(18px,calc((100vw - 980px)/2));padding-bottom:18px}
 .brand{display:flex;align-items:center;gap:12px}
 .logo{width:42px;height:42px;border-radius:13px;background:#2b5860;display:grid;place-items:center;font-size:23px}
 h1{font-size:22px;margin:0}
@@ -21,7 +21,9 @@ nav button{border:1px solid var(--line);background:white;border-radius:20px;padd
 nav button.active{background:var(--ink);color:white;border-color:var(--ink)}
 .page{display:none}.page.active{display:block}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin-bottom:12px}
-.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin-bottom:12px}
+.stats-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;text-align:center}
+.stats-strip small{display:block;color:var(--muted);font-size:12px}
+.stats-strip strong{display:block;font-size:17px;margin-top:4px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px;margin-bottom:12px;box-shadow:0 2px 8px #183b4308}
 .card.alert-warn{background:#fffaf0;border-color:#ecd7aa}
 .card.alert-bad{background:#fff6f5;border-color:#eec6c3}
@@ -40,6 +42,9 @@ button.danger{border:1px solid #f0d0ce;background:#fff5f5;color:var(--red);borde
 .chips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
 .chip{border:1px solid #d4dfdc;background:#f7faf9;color:#23444b;border-radius:20px;padding:7px 12px;font-size:12px;font-weight:600;cursor:pointer}
 .chip:active{background:#e3eeeb}
+.calc-box{background:#f7faf9;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.calc-grid{display:grid;grid-template-columns:1fr 110px auto;gap:8px;align-items:end}
+.calc-grid input,.calc-grid select{margin-top:4px;padding:9px}
 .filters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
 .filters input,.filters select{margin-top:0;padding:9px 11px;font-size:14px}
 .list{display:flex;flex-direction:column}.item{padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
@@ -61,13 +66,13 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#183b43;color:#fff;padding:10px 16px;border-radius:24px;font-size:13px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .2s;z-index:120}
 .toast.show{opacity:1}
 @media(max-width:680px){
- .grid,.grid-3{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .kpi strong{font-size:20px}
  main{padding-left:12px;padding-right:12px}
- form,.filters{grid-template-columns:1fr}
+ form,.filters,.calc-grid{grid-template-columns:1fr}
 }
 @media(min-width:681px){main{padding-top:22px}}
-@media print{nav,button,.filters,.chips,form,footer{display:none!important}body{background:#fff}.card{box-shadow:none;border:1px solid #ccc}.page{display:block!important}}
+@media print{nav,button,.filters,.chips,.calc-box,form,footer{display:none!important}body{background:#fff}.card{box-shadow:none;border:1px solid #ccc}.page{display:block!important}}
 </style>
 </head>
 <body>
@@ -93,16 +98,6 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
 </nav>
 
 <section id="dashboard" class="page active">
- <div id="backupAlert" class="card alert-warn" style="display:none">
-  <div class="row">
-   <div>
-    <strong style="display:block">Backup recommended</strong>
-    <span class="note" id="backupAlertText">Save a backup file to your MacBook folder so clearing browser history can never lose your records.</span>
-   </div>
-   <button class="primary" onclick="backup()">Download backup</button>
-  </div>
- </div>
-
  <div id="reminderAlerts" class="card" style="display:none">
   <div class="row" style="margin-bottom:8px">
    <h3 style="margin:0">Upcoming / expired documents</h3>
@@ -125,7 +120,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
 
  <div class="grid">
   <div class="card kpi"><small>Income</small><strong id="dIncome">£0.00</strong></div>
-  <div class="card kpi"><small>Expenses</small><strong id="dExpenses">£0.00</strong></div>
+  <div class="card kpi"><small>Expenses (incl. rent)</small><strong id="dExpenses">£0.00</strong></div>
   <div class="card kpi"><small>Profit before tax</small><strong id="dProfit">£0.00</strong></div>
   <div class="card kpi"><small>Tax reserve estimate</small><strong id="dTax">£0.00</strong></div>
  </div>
@@ -137,13 +132,15 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
    <div class="row" style="font-size:12px"><span class="muted" id="goalLabel"></span><strong id="goalPct">0%</strong></div>
    <div class="bar"><span id="goalBar" style="width:0%"></span></div>
   </div>
-  <p class="note">Income less recorded expenses and your chosen tax-reserve percentage. This is a planning estimate, not an HMRC tax calculation.</p>
+  <p class="note">Income less recorded expenses (including company rent) and your tax-reserve estimate. Not an HMRC tax calculation.</p>
  </div>
 
- <div class="grid-3">
-  <div class="card kpi"><small>Week business miles</small><strong id="dMiles">0 mi</strong></div>
-  <div class="card kpi"><small>Week hours / £ per hr</small><strong id="dHours">0h · £0.00/h</strong></div>
-  <div class="card kpi"><small>Income per mile</small><strong id="dPerMile">£0.00/mi</strong></div>
+ <div class="card">
+  <div class="stats-strip">
+   <div><small>Business miles</small><strong id="dMiles">0 mi</strong></div>
+   <div><small>Hours · £/hour</small><strong id="dHours">0h · £0.00</strong></div>
+   <div><small>Income / mile</small><strong id="dPerMile">£0.00</strong></div>
+  </div>
  </div>
 
  <div class="card"><h3>Payment breakdown (selected week)</h3><div id="paymentBreakdown" class="list"></div></div>
@@ -153,14 +150,14 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
 
 <section id="income" class="page">
  <h2>Weekly bookkeeping · Income</h2>
- <p class="note">Record fares, private hire, app payouts and tips. Entries automatically sort with the newest date at the top.</p>
+ <p class="note">Record fares, private hire, app payouts and tips. To enter last week's work, set the date to last week.</p>
  <div class="card">
   <form id="incomeForm">
    <label>Date<input name="date" type="date" required></label>
    <label>Amount (£)<input name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required></label>
    <label>Payment method<select name="method"><option>Cash</option><option>Card</option><option>Bank transfer</option><option>Uber / Bolt / app payout</option><option>Other</option></select></label>
    <label>Income type<select name="type"><option>Taxi fares</option><option>Private hire</option><option>Tips</option><option>Other business income</option></select></label>
-   <label style="grid-column:1/-1">Note (optional)<input name="note" maxlength="100" placeholder="e.g. Friday evening shift"></label>
+   <label style="grid-column:1/-1">Note (optional)<input name="note" maxlength="100" placeholder="e.g. Last week shifts"></label>
    <div class="form-actions"><button class="primary">Save income</button></div>
   </form>
  </div>
@@ -179,27 +176,47 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
 
 <section id="expenses" class="page">
  <h2>Weekly bookkeeping · Expenses</h2>
- <p class="note">Tap a quick preset to fill common taxi costs, or enter any expense manually below.</p>
+ <p class="note">Add your company rent, fuel, insurance, or any taxi costs. Tap a quick button or use the Company Rent calculator below.</p>
  <div class="chips">
+  <button type="button" class="chip" onclick="presetExpense('Company rent / commission','Weekly company rent','Bank')">🏢 Company rent</button>
   <button type="button" class="chip" onclick="presetExpense('Fuel / charging','Fuel / charging','Card')">⛽ Fuel</button>
   <button type="button" class="chip" onclick="presetExpense('Insurance','Taxi insurance','Bank')">🛡️ Insurance</button>
   <button type="button" class="chip" onclick="presetExpense('Licensing / council','Council plate / badge','Bank')">🪪 Council licence</button>
   <button type="button" class="chip" onclick="presetExpense('Car cleaning','Car wash / valet','Cash')">🧼 Car wash</button>
   <button type="button" class="chip" onclick="presetExpense('Phone / data','Mobile plan','Bank')">📱 Phone</button>
-  <button type="button" class="chip" onclick="presetExpense('Parking / tolls','Parking / toll','Card')">🅿️ Parking / toll</button>
  </div>
+
+ <div class="calc-box">
+  <strong style="font-size:13px;display:block;margin-bottom:6px">Weekly company rent calculator</strong>
+  <div class="calc-grid">
+   <label>Which week?
+    <select id="rentWeekSelect">
+     <option value="-1">Last week</option>
+     <option value="0">This week</option>
+     <option value="-2">2 weeks ago</option>
+    </select>
+   </label>
+   <label>Rent %
+    <input id="rentPct" type="number" min="0" max="100" step="0.5" value="20">
+   </label>
+   <button type="button" class="secondary" onclick="fillCompanyRent()">Calculate &amp; fill</button>
+  </div>
+  <div id="rentPreview" class="note" style="margin-top:6px">Calculates % of that week's recorded income and fills the form below so you can adjust or save it.</div>
+ </div>
+
  <div class="card">
   <form id="expenseForm">
    <label>Date<input name="date" type="date" required></label>
    <label>Amount (£)<input name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required></label>
    <label>Category<select name="category" id="expenseCategory">
-    <option>Fuel / charging</option><option>Insurance</option><option>Vehicle tax</option><option>MOT / inspection</option><option>Servicing / repairs</option><option>Tyres</option><option>Licensing / council</option><option>DBS / medical / training</option><option>Vehicle finance interest</option><option>Parking / tolls</option><option>Car cleaning</option><option>Phone / data</option><option>Accountancy / bank fees</option><option>Platform commission</option><option>Other</option>
+    <option>Company rent / commission</option><option>Fuel / charging</option><option>Insurance</option><option>Vehicle tax</option><option>MOT / inspection</option><option>Servicing / repairs</option><option>Tyres</option><option>Licensing / council</option><option>DBS / medical / training</option><option>Vehicle finance interest</option><option>Parking / tolls</option><option>Car cleaning</option><option>Phone / data</option><option>Accountancy / bank fees</option><option>Platform commission</option><option>Other</option>
    </select></label>
    <label>Paid from<select name="paidFrom"><option>Bank</option><option>Cash</option><option>Card</option></select></label>
-   <label style="grid-column:1/-1">Description / supplier<input name="note" maxlength="100" placeholder="e.g. Diesel at petrol station"></label>
+   <label style="grid-column:1/-1">Description / supplier<input name="note" maxlength="100" placeholder="e.g. Last week 20% company rent"></label>
    <div class="form-actions"><button class="primary">Save expense</button></div>
   </form>
  </div>
+
  <div class="card">
   <div class="row" style="margin-bottom:10px"><h3 style="margin:0">Expense entries</h3><span class="tag" id="expenseSummary">0 entries</span></div>
   <div class="filters">
@@ -232,7 +249,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
 
 <section id="reminders" class="page">
  <h2>Vehicle &amp; licence expiry reminders</h2>
- <p class="note">Track MOT, Taxi Insurance, Council Badge, Vehicle Plate, Road Tax, DBS and servicing dates. You will get an alert on Overview before anything expires.</p>
+ <p class="note">Track MOT, Taxi Insurance, Council Badge, Vehicle Plate, Road Tax, DBS and servicing dates. Alerts appear on Overview before expiry.</p>
  <div class="chips">
   <button type="button" class="chip" onclick="presetReminder('MOT / Council Inspection',30)">🔧 MOT / Inspection</button>
   <button type="button" class="chip" onclick="presetReminder('Taxi Insurance',30)">🛡️ Taxi Insurance</button>
@@ -289,10 +306,11 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
 <section id="settings" class="page">
  <h2>Settings &amp; backup</h2>
  <div class="card">
-  <h3>Tax &amp; weekly target settings</h3>
+  <h3>Tax, company rent &amp; weekly target</h3>
   <form onsubmit="event.preventDefault();saveSettings()">
    <label>Tax reserve percentage (%)<input id="taxRate" type="number" min="0" max="100" step="1"></label>
-   <label>Weekly take-home goal (£, 0 = off)<input id="weeklyGoal" type="number" min="0" step="10" placeholder="0"></label>
+   <label>Default company rent (%)<input id="companyRentRate" type="number" min="0" max="100" step="0.5" placeholder="20"></label>
+   <label style="grid-column:1/-1">Weekly take-home goal (£, 0 = off)<input id="weeklyGoal" type="number" min="0" step="10" placeholder="0"></label>
    <div class="form-actions"><button class="primary">Save settings</button></div>
   </form>
   <p class="note" style="margin-top:10px">Tax reserve is only a cash-planning estimate. Your actual Income Tax and National Insurance depend on total taxable income, allowances, and personal circumstances.</p>
@@ -300,7 +318,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
 
  <div class="card">
   <h3>Backup your data</h3>
-  <p class="note"><strong>Important for MacBook users:</strong> Clearing Safari history or browser site data can erase local records. Download a backup regularly and save it inside a folder on your MacBook (or USB drive).</p>
+  <p class="note"><strong>Important:</strong> GitHub only stores the blank app, not your personal data. Clearing browser history/site data can erase local records—download a backup file to a folder on your MacBook regularly.</p>
   <div id="lastBackupNote" class="note" style="font-weight:600;color:#183b43;margin-bottom:10px"></div>
   <div class="form-actions">
    <button class="primary" onclick="backup()">Download backup</button>
@@ -312,7 +330,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
 
  <div class="card">
   <h3>Privacy &amp; device storage</h3>
-  <p class="note">TaxiPocket stores records privately inside this browser on your MacBook. Nothing is uploaded anywhere.</p>
+  <p class="note">TaxiPocket stores records privately inside this browser on your device. Nothing is uploaded anywhere.</p>
   <div id="storageStats" class="note" style="font-weight:600;color:#183b43;margin-bottom:10px"></div>
   <button class="danger" onclick="clearAllData()">Delete all records on this device</button>
  </div>
@@ -335,7 +353,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
 
 <script>
 const KEY='taxipocket-v1-data', SET='taxipocket-v1-settings';
-const EXPENSE_CATS=['Fuel / charging','Insurance','Vehicle tax','MOT / inspection','Servicing / repairs','Tyres','Licensing / council','DBS / medical / training','Vehicle finance interest','Parking / tolls','Car cleaning','Phone / data','Accountancy / bank fees','Platform commission','Other'];
+const EXPENSE_CATS=['Company rent / commission','Fuel / charging','Insurance','Vehicle tax','MOT / inspection','Servicing / repairs','Tyres','Licensing / council','DBS / medical / training','Vehicle finance interest','Parking / tolls','Car cleaning','Phone / data','Accountancy / bank fees','Platform commission','Other'];
 const INCOME_TYPES=['Taxi fares','Private hire','Tips','Other business income'];
 const PAY_METHODS=['Cash','Card','Bank transfer','Uber / Bolt / app payout','Other'];
 const PAID_FROM=['Bank','Cash','Card'];
@@ -356,10 +374,11 @@ function loadSettings(){
   const raw=JSON.parse(localStorage.getItem(SET)||'{}');
   return {
    taxRate:Number.isFinite(Number(raw.taxRate))?Number(raw.taxRate):20,
+   companyRentRate:Number.isFinite(Number(raw.companyRentRate))?Number(raw.companyRentRate):20,
    weeklyGoal:Number.isFinite(Number(raw.weeklyGoal))?Number(raw.weeklyGoal):0,
    lastBackupAt:raw.lastBackupAt||null
   };
- }catch(_){return {taxRate:20,weeklyGoal:0,lastBackupAt:null}}
+ }catch(_){return {taxRate:20,companyRentRate:20,weeklyGoal:0,lastBackupAt:null}}
 }
 
 let data=loadData();
@@ -392,6 +411,8 @@ function goPage(pageId){
 
 document.querySelectorAll('input[type=date]').forEach(x=>x.value=today);
 document.getElementById('taxRate').value=settings.taxRate;
+document.getElementById('companyRentRate').value=settings.companyRentRate;
+document.getElementById('rentPct').value=settings.companyRentRate;
 document.getElementById('weeklyGoal').value=settings.weeklyGoal||'';
 document.getElementById('expenseFilterCat').innerHTML='<option value="">All categories</option>'+EXPENSE_CATS.map(c=>`<option>${esc(c)}</option>`).join('');
 
@@ -453,6 +474,27 @@ document.getElementById('expenseForm').addEventListener('submit',e=>{
  save();
  toast('Expense saved');
 });
+
+function fillCompanyRent(){
+ const offset=Number(document.getElementById('rentWeekSelect').value);
+ const pct=Number(document.getElementById('rentPct').value)||0;
+ const [a,b]=weekRange(offset);
+ const t=totals(a,b);
+ const rent=Math.round((t.income*pct/100)*100)/100;
+ const f=document.getElementById('expenseForm');
+ f.date.value=offset===0?today:b;
+ f.category.value='Company rent / commission';
+ f.paidFrom.value='Bank';
+ f.note.value=`Company rent ${pct}% (${a} to ${b})`;
+ if(rent>0){
+  f.amount.value=rent.toFixed(2);
+  document.getElementById('rentPreview').textContent=`Week ${a} to ${b}: ${pct}% of ${money(t.income)} = ${money(rent)}. Check or adjust the amount below, then click Save expense.`;
+ }else{
+  f.amount.value='';
+  f.amount.focus();
+  document.getElementById('rentPreview').textContent=`No income recorded yet for ${a} to ${b} — enter your rent amount directly below (e.g. 201.46).`;
+ }
+}
 
 const shiftForm=document.getElementById('shiftForm');
 function syncOdo(){
@@ -684,20 +726,6 @@ function renderAlerts(){
   box.style.display='none';
  }
 
- const totalCount=data.income.length+data.expenses.length+data.shifts.length+data.reminders.length;
- const bAlert=document.getElementById('backupAlert');
- let daysSinceBackup=null;
- if(settings.lastBackupAt){
-  daysSinceBackup=Math.floor((Date.now()-Date.parse(settings.lastBackupAt))/86400000);
- }
- if(totalCount>=3&&(daysSinceBackup===null||daysSinceBackup>=7)){
-  bAlert.style.display='block';
-  document.getElementById('backupAlertText').textContent=daysSinceBackup===null
-   ?'You have not downloaded a backup yet. Save a backup file on your MacBook so clearing browser history can never lose your records.'
-   :`Last backup was ${daysSinceBackup} days ago. Download a fresh backup to your MacBook folder.`;
- }else{
-  bAlert.style.display='none';
- }
  document.getElementById('lastBackupNote').textContent=settings.lastBackupAt
   ?`Last backup downloaded: ${settings.lastBackupAt.slice(0,10)}`
   :'No backup downloaded on this device yet.';
@@ -730,8 +758,8 @@ function render(){
  const perHour=t.hours>0?t.income/t.hours:0;
  const perMile=t.miles>0?t.income/t.miles:0;
  document.getElementById('dMiles').textContent=`${t.miles.toFixed(1).replace(/\.0$/,'')} mi`;
- document.getElementById('dHours').textContent=`${t.hours.toFixed(1).replace(/\.0$/,'')}h · ${money(perHour)}/h`;
- document.getElementById('dPerMile').textContent=`${money(perMile)}/mi`;
+ document.getElementById('dHours').textContent=`${t.hours.toFixed(1).replace(/\.0$/,'')}h · ${money(perHour)}`;
+ document.getElementById('dPerMile').textContent=money(perMile);
 
  const payItems=PAY_METHODS.map(m=>[m,sum(t.inc.filter(x=>x.method===m))]).filter(([,v])=>v>0);
  document.getElementById('paymentBreakdown').innerHTML=breakdownHTML(payItems,t.income,false);
@@ -818,11 +846,15 @@ function renderReports(){
 
 function saveSettings(){
  const v=Number(document.getElementById('taxRate').value);
+ const cr=Number(document.getElementById('companyRentRate').value);
  const g=Number(document.getElementById('weeklyGoal').value)||0;
  if(!Number.isFinite(v)||v<0||v>100){alert('Enter a tax percentage from 0 to 100.');return}
+ if(!Number.isFinite(cr)||cr<0||cr>100){alert('Enter a company rent percentage from 0 to 100.');return}
  if(g<0){alert('Weekly goal cannot be negative.');return}
  settings.taxRate=v;
+ settings.companyRentRate=cr;
  settings.weeklyGoal=g;
+ document.getElementById('rentPct').value=cr;
  localStorage.setItem(SET,JSON.stringify(settings));
  render();
  toast('Settings saved');
@@ -831,7 +863,7 @@ function saveSettings(){
 function backup(){
  settings.lastBackupAt=new Date().toISOString();
  localStorage.setItem(SET,JSON.stringify(settings));
- const blob=new Blob([JSON.stringify({app:'TaxiPocket',version:3,exportedAt:settings.lastBackupAt,data,settings},null,2)],{type:'application/json'});
+ const blob=new Blob([JSON.stringify({app:'TaxiPocket',version:4,exportedAt:settings.lastBackupAt,data,settings},null,2)],{type:'application/json'});
  download(blob,'taxipocket-backup-'+today+'.json');
  renderAlerts();
  toast('Backup downloaded');
@@ -869,6 +901,8 @@ document.getElementById('restoreFile').addEventListener('change',async e=>{
   settings={...settings,...(x.settings||{})};
   localStorage.setItem(SET,JSON.stringify(settings));
   document.getElementById('taxRate').value=settings.taxRate;
+  document.getElementById('companyRentRate').value=settings.companyRentRate;
+  document.getElementById('rentPct').value=settings.companyRentRate;
   document.getElementById('weeklyGoal').value=settings.weeklyGoal||'';
   save();
   toast('Backup restored');
